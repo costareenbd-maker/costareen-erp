@@ -5652,6 +5652,10 @@ no number linked yet. Not seen live yet: a real patient chat, the doctor's yes/n
   (b) guard droppedPages(): a new login by the same Facebook person that leaves out a page another business's Inbox uses
   writes a plain warning (meta_warn) on the Facebook card; the card also says "keep every page ticked". (c) If the login did
   not allow instagram_manage_messages the Instagram row says so instead of a Use button.
+- Dev check 29 Nov (Oliareen demo, 1440 + 390, no page errors, no sideways scroll): a demo website-chat channel "Website chat
+  (olinbox demo)" -> Who answers here -> Doctor booking assistant (নুসরাত), "Its WhatsApp: none yet" (the demo has no bot
+  number); a wrong value is refused. Dev has no Meta app (Facebook card shows "provider has not added the Meta app"), so the
+  Facebook / Instagram part is checked by the tests only. Shots: session 5f3a9587 scratchpad dev/.
 - Tests: new olinbox_test (26); clinic_test's two "no conversation for the doctor / team" checks became "their chat shows in
   the Inbox, no patient made, no AI reply waiting" (+1 check for the patient told by phone).
 - NOT done / needs the owner: link the bot's SIM on Doctor desk > Bot (until then live has no bot chats at all); log in with
