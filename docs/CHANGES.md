@@ -5449,3 +5449,15 @@ structure, with two small choices.
   sent link stays, other business has none). studio_test + contentdesk_test and every other suite green.
 - NOT done: Instagram / TikTok / Facebook often need a login for yt-dlp; then the job runs without the style video and
   says so (no cookies are used on purpose). Live waits for the owner's yes.
+
+2026-11-28 — nosplash-oli-1 (owner: "ERP-তে লোড হওয়ার সময় আমার যে ছবি আসে ... অলিয়ারিনে ঢুকবে এমন কেউ সেই ছবি দেখবে না")
+- The loading poster (bnsplash-1, icons/splash-*.webp) carries the owner's own photo. Brand fence: nobody who opens
+  Oliareen sees it, Raj (manager) included. Oliareen now gets the plain loader: the animated Benndar B "লোড হচ্ছে…" on the
+  light background, no photo.
+- The splash runs before the server says which business is active, so the page decides from this device: the photo
+  shows only when localStorage `bn_splash_pic` = 1. `applyBusinesses` sets it when the active business is not Oliareen
+  (`bnSplashOli`: id starts 1d1ed79e live / 11826232 dev demo, or the name says Oliareen / অলিয়ারিন) and removes it otherwise;
+  `switchBusiness` updates it at once; both sign-outs remove it. A new device, a fresh key link or any unknown state =
+  no photo (the first load on a new device is always plain, even for the owner; the photo comes from the next load).
+- NOT changed: the splash images stay on the site (a bare URL still opens them); phone once-per-visit / computer every
+  load, the 1.8 s minimum and tap-to-skip are the same for both loaders.
