@@ -5631,3 +5631,32 @@ no number linked yet. Not seen live yet: a real patient chat, the doctor's yes/n
 - Tests: clinic_test 65 (4 new: sales refused, current QR while connecting, no new round while connecting, linked when open).
 - NOT the cure for "Couldn't link device": Evolution 2.3.7's Baileys drops companion_reg_refresh (evolution-api #2696); handled separately.
 - LIVE #95 29 Nov 2026 (owner yes): function allow.js + clinic.js (live #94 + this diff), page #94 + these hunks, sw cz-shell-v4-native-clinicqr1.
+2026-11-29 — olinbox-1 (owner: "the bot's chats must all show in the Inbox, not only as a booking bot; build Oliareen's Inbox for Facebook, Messenger and Instagram like Costareen's; assign the bot like Costareen's - its number is the linked one")
+- Why nothing showed: (1) on live the Doctor desk's WhatsApp (Evolution instance on /evoc) was never linked - "connecting", 0
+  messages ever, so there was nothing to show; (2) in the code, a doctor's yes/no and a team order on the bot's number were
+  handled by doctorInbound and never stored, and what the bot sent them (sendWa -> sendOut, not deliver) was never written.
+  Patient chats already went through deliver and were stored.
+- inbox.js keepSide(): the doctor's / team's message (kept first, inside one savepoint with doctorInbound - if doctorInbound
+  does not take it, it is undone and the normal patient path runs) and every sendWa message from clinic.js (one hook after a
+  good send) are kept in the Inbox chat for that number (author customer / ai, "Doctor desk bot"). Same WhatsApp id twice =
+  kept once. The AI never answers those chats (doctorInbound still takes them first); a patient told by phone now has the
+  bot's message in their chat too, so a reply has the context.
+- Who answers on a channel: Inbox > Chat settings > each Facebook / Instagram / website / e-mail card has "Who answers here":
+  Sales assistant (default) or Doctor booking assistant (<name>) - shown once the business has an active doctor, with the
+  bot's WhatsApp and whether it is linked. Setting: inbox_channels.settings.agent = 'clinic'; agentReply then runs
+  clinicReply on that channel. Owner only (erpInboxChannelSave); a WhatsApp number keeps getting its job under WhatsApp numbers.
+- Facebook / Instagram: the connect flow was already per business (Settings > Connections > Connect with Facebook ->
+  Use for Messenger / Use for Instagram). Added: (a) "Use for Instagram" subscribes the Instagram's Facebook page and, once,
+  makes the Meta app listen to the "instagram" object at the same ?meta=hook (app token, verify word META_HOOK_VERIFY -
+  deps.meta.hookVerify in index.ts); before this Instagram DMs could not arrive at all (the app listened to "page" only).
+  (b) guard droppedPages(): a new login by the same Facebook person that leaves out a page another business's Inbox uses
+  writes a plain warning (meta_warn) on the Facebook card; the card also says "keep every page ticked". (c) If the login did
+  not allow instagram_manage_messages the Instagram row says so instead of a Use button.
+- Tests: new olinbox_test (26); clinic_test's two "no conversation for the doctor / team" checks became "their chat shows in
+  the Inbox, no patient made, no AI reply waiting" (+1 check for the patient told by phone).
+- NOT done / needs the owner: link the bot's SIM on Doctor desk > Bot (until then live has no bot chats at all); log in with
+  Facebook from Oliareen's ERP and tick Oliareen + Costareen 3D + 3D Owala together (live Costareen's login of 7 Nov reaches
+  only Costareen 3D and 3D Owala and granted no Instagram permission); the provider must add instagram_basic +
+  instagram_manage_messages to the Meta app's Facebook Login for Business configuration (dashboard click, the owner's);
+  Instagram messages from people outside the app's roles need Meta's App Review for instagram_manage_messages. Messenger
+  answers after 24 h need the templates (unchanged).

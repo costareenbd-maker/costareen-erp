@@ -50,7 +50,21 @@ export async function erpInboxChannels(ctx) {
                                     skipped: Number(ch.settings && ch.settings.mail_skipped) || 0 } : null });
   }
   const k = { key: await (await import('../lib/ai.js')).anyAi(ctx) };
-  return { channels: out, kinds: KINDS.map((x) => ({ kind: x, name: KIND_NAME[x], official: !/wa_evo|wa_sender/.test(x) })), aiKey: !!k.key, profile: await profile(ctx, false) };
+  return { channels: out, kinds: KINDS.map((x) => ({ kind: x, name: KIND_NAME[x], official: !/wa_evo|wa_sender/.test(x) })), aiKey: !!k.key, profile: await profile(ctx, false), agents: await agentsOf(ctx) };
+}
+/** olinbox-1: who can answer a chat here. The Doctor desk's assistant shows once the business has a doctor; its
+ *  WhatsApp is the number linked for "Doctor booking" (Doctor desk > Bot). */
+async function agentsOf(ctx) {
+  const list = [{ key: '', name: 'Sales assistant' }];
+  try {
+    if (!(await ctx.tx.savepoint(async () => ctx.tx`select 1 from clinic_doctors where business_id = ${ctx.biz} and active limit 1`)).length) return list;
+    const cl = await import('./clinic.js');
+    const s = await ctx.tx.savepoint(async () => cl.settings(ctx));
+    const ch = await ctx.tx.savepoint(async () => cl.clinicChannel(ctx));
+    const n = str(ch && ch.settings && (ch.settings.number || ch.settings.number_wanted)).replace(/^\+/, '');
+    list.push({ key: 'clinic', name: 'Doctor booking assistant' + (str(s && s.agent_name) ? ' (' + str(s.agent_name) + ')' : ''), wa: n ? '+' + n : '', linked: !!(ch && ch.status === 'live' && str(ch.settings && ch.settings.number)) });
+  } catch (_) { /* no Doctor desk here */ }
+  return list;
 }
 /** Add or change a channel. Secrets are written, never read back. */
 export async function erpInboxChannelSave(ctx, payload) {
@@ -82,6 +96,14 @@ export async function erpInboxChannelSave(ctx, payload) {
     if (p.settings.daily_cap !== undefined) s.daily_cap = Math.max(1, Math.min(500, Math.round(num(p.settings.daily_cap))));
     if (p.settings.site !== undefined) s.site = str(p.settings.site).slice(0, 200);
     if (p.settings.waba_id !== undefined) s.waba_id = str(p.settings.waba_id).replace(/[^0-9]/g, '').slice(0, 30);
+    // olinbox-1: who answers on this channel - the sales assistant (default) or the Doctor desk's booking assistant
+    if (p.settings.agent !== undefined) {
+      const ag = str(p.settings.agent);
+      if (ag && ag !== 'clinic') throw new Error('Choose who answers here.');
+      if (ag === 'clinic' && /^wa_/.test(ch.kind)) throw new Error('A WhatsApp number gets the Doctor booking job under Inbox > WhatsApp numbers.');
+      if (ag === 'clinic' && !(await ctx.tx`select 1 from clinic_doctors where business_id = ${ctx.biz} and active limit 1`).length) throw new Error('Add a doctor on the Doctor desk first - the booking assistant has nobody to book.');
+      if (ag) s.agent = ag; else delete s.agent;
+    }
     if (ch.kind === 'email') {   // 134: the mailbox's servers (a preset fills them on the page)
       for (const k of ['imap_host', 'smtp_host']) if (p.settings[k] !== undefined) s[k] = str(p.settings[k]).toLowerCase().replace(/[^a-z0-9.-]/g, '').slice(0, 120);
       if (p.settings.imap_port !== undefined) s.imap_port = Math.round(num(p.settings.imap_port)) || 993;

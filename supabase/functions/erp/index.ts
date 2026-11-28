@@ -350,7 +350,7 @@ const SOCIAL = { threadsAppId: Deno.env.get('THREADS_APP_ID') ?? '', threadsAppS
 // 134: the Inbox's e-mail channel opens TLS connections to mail servers itself (IMAP 993, SMTP 465)
 const TCP = (hostname: string, port: number) => Deno.connectTls({ hostname, port });
 const BRIDGES = { zernio: Deno.env.get('BRIDGE_ZERNIO_KEY') ?? '', publora: Deno.env.get('BRIDGE_PUBLORA_KEY') ?? '', uploadpost: Deno.env.get('BRIDGE_UPLOADPOST_KEY') ?? '' };
-const META = { appId: Deno.env.get('META_APP_ID') ?? '', appSecret: Deno.env.get('META_APP_SECRET') ?? '', configId: Deno.env.get('META_CONFIG_ID') ?? '', redirect: SUPABASE_URL + '/functions/v1/erp?meta=back' };
+const META = { appId: Deno.env.get('META_APP_ID') ?? '', appSecret: Deno.env.get('META_APP_SECRET') ?? '', configId: Deno.env.get('META_CONFIG_ID') ?? '', redirect: SUPABASE_URL + '/functions/v1/erp?meta=back', hookVerify: Deno.env.get('META_HOOK_VERIFY') ?? '' };
 const own = projectParts({ url: SUPABASE_URL, anon: ANON, service: SERVICE, appUrl: Deno.env.get('ERP_APP_URL') ?? 'https://erp.costareen.com/' });
 const deps: any = { install: INSTALL, installEnv: INSTALL_ENV, google: GOOGLE, social: { ...SOCIAL, redirect: FN_URL + '?social=back' }, bridges: BRIDGES, tcp: TCP, smtpNote: SMTP_NOTE, linkOnly: false, sql, sqlAux, jobLock, control: ctlSql, fetch: globalThis.fetch.bind(globalThis), renderPdf, render: { url: RENDER_URL, key: RENDER_KEY }, geminiKey: GEMINI_KEY, svgPng, meta: META,
                ...own, hookBase: FN_URL };
