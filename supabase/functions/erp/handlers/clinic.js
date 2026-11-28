@@ -835,6 +835,10 @@ async function wcall(ctx, url, opts) {
     return { ok: res.status >= 200 && res.status < 300, status: res.status, json };
   } catch (e) { return { ok: false, status: 0, json: {}, error: String((e && e.message) || e) }; }
 }
+// clinic-2d (29 Nov 2026): QR only. Asking WhatsApp for pairing codes again and again got the bot's number a 429
+// 'rate-overlimit', and a code request also marks the session as the number's (creds.me), which makes the Baileys
+// companion_reg_refresh fix skip the QR. The number is still asked for (it names the bot), but never sent to WhatsApp.
+const PAIR_BY_CODE = false;
 async function ownerOnly(ctx) {
   // clinic-2b (owner 29 Nov): Raj (manager with the 'act' switch) links the bot's phone himself
   if (!roleAtLeast(ctx.s.role, 'shareholder') && !actsAsOwner(ctx.s) && !(await platformAdmin(ctx))) throw new Error('বটের WhatsApp মালিক বা মালিকের ক্ষমতা পাওয়া কেউ জুড়তে পারেন।');
@@ -850,24 +854,24 @@ export async function erpClinicConnect(ctx, payload) {
   let ch = (await ctx.tx`select * from inbox_channels where business_id = ${ctx.biz} and kind = 'wa_evo' and status <> 'removed' and settings->>'purpose' = 'clinic' order by created_at desc limit 1`)[0];
   if (!ch) {
     const inst = 'clinic-' + globalThis.crypto.randomUUID().replace(/-/g, '').slice(0, 8);
-    const r = await wcall(ctx, url + '/instance/create', { headers: { apikey: key }, body: { instanceName: inst, integration: 'WHATSAPP-BAILEYS', qrcode: true, number: wa(ph) } });   // Evolution gives a pairing code only when the number comes at create
+    const r = await wcall(ctx, url + '/instance/create', { headers: { apikey: key }, body: { instanceName: inst, integration: 'WHATSAPP-BAILEYS', qrcode: true, ...(PAIR_BY_CODE ? { number: wa(ph) } : {}) } });   // Evolution gives a pairing code only when the number comes at create
     if (!r.ok) throw new Error('WhatsApp সার্ভার নম্বরটা বানাতে পারল না (' + (r.status || 'উত্তর নেই') + ')। এক মিনিট পরে আবার চেষ্টা করুন।');
     const token = str(typeof r.json.hash === 'string' ? r.json.hash : r.json.hash && (r.json.hash.apikey || r.json.hash.token)) || str(r.json.token);
-    const settings = { wait_s: 8, revert_min: 60, purpose: 'clinic', erp_made: true, number_wanted: ph };
+    const settings = { wait_s: 8, revert_min: 60, purpose: 'clinic', erp_made: true, ...(PAIR_BY_CODE ? { number_wanted: ph } : {}) };
     ch = (await ctx.tx`insert into inbox_channels (business_id, kind, name, external_id, status, ai_on, settings, created_by)
                        values (${ctx.biz}, 'wa_evo', ${'ডাক্তার বুকিং'}, ${inst}, 'live', true, ${ctx.tx.json(settings)}, ${byName(ctx)}) returning *`)[0];
     await chSecretSet(ctx, ch, 'URL', url);
     await chSecretSet(ctx, ch, 'KEY', token || key);
     const base = str(ctx.deps && ctx.deps.hookBase);
     if (base) await evoSetHook(ctx, ch, base + (base.includes('?') ? '&' : '?') + 'inbox=hook&ch=' + ch.id + '&k=' + ch.hook_key);
-  } else if (str((ch.settings || {}).number_wanted) !== ph) {
+  } else if (PAIR_BY_CODE && str((ch.settings || {}).number_wanted) !== ph) {
     await ctx.tx`update inbox_channels set settings = coalesce(settings, '{}'::jsonb) || ${ctx.tx.json({ number_wanted: ph })} where id = ${ch.id}`;
   }
   const base2 = str(await chSecret(ctx, ch, 'URL')).replace(/\/+$/, ''), key2 = str(await chSecret(ctx, ch, 'KEY'));
   const st = await wcall(ctx, base2 + '/instance/connectionState/' + encodeURIComponent(ch.external_id), { method: 'GET', headers: { apikey: key2 } });
   const state = str((st.json.instance && st.json.instance.state) || st.json.state);
   if (state === 'open') return { state, linked: true, channelId: ch.id };
-  const c = await wcall(ctx, base2 + '/instance/connect/' + encodeURIComponent(ch.external_id) + '?number=' + wa(ph), { method: 'GET', headers: { apikey: key2 } });
+  const c = await wcall(ctx, base2 + '/instance/connect/' + encodeURIComponent(ch.external_id) + (PAIR_BY_CODE ? '?number=' + wa(ph) : ''), { method: 'GET', headers: { apikey: key2 } });
   if (!c.ok) throw new Error('কোড আনা গেল না (' + (c.status || 'উত্তর নেই') + ')। আবার চাপুন।');
   let qr = str(c.json.base64); if (qr && qr.indexOf('data:image') !== 0) qr = 'data:image/png;base64,' + qr;
   const code = str(c.json.pairingCode).toUpperCase();
