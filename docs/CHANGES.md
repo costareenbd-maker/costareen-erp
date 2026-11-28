@@ -5658,6 +5658,7 @@ no number linked yet. Not seen live yet: a real patient chat, the doctor's yes/n
   Facebook / Instagram part is checked by the tests only. Shots: session 5f3a9587 scratchpad dev/.
 - Tests: new olinbox_test (26); clinic_test's two "no conversation for the doctor / team" checks became "their chat shows in
   the Inbox, no patient made, no AI reply waiting" (+1 check for the patient told by phone).
+- LIVE #98 29 Nov 2026 (owner yes): function file-by-file on live #96/#97 files (clinic.js base 7ab0e028), page = #97 source + these hunks, sw cz-shell-v4-native-olinbox1, costareen-erp + office-erp. No migration, no Evolution/Meta call by the release.
 - NOT done / needs the owner: link the bot's SIM on Doctor desk > Bot (until then live has no bot chats at all); log in with
   Facebook from Oliareen's ERP and tick Oliareen + Costareen 3D + 3D Owala together (live Costareen's login of 7 Nov reaches
   only Costareen 3D and 3D Owala and granted no Instagram permission); the provider must add instagram_basic +
