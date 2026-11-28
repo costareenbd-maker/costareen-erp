@@ -433,7 +433,12 @@ async function sendWa(ctx, to, text) {
   const ch = await clinicChannel(ctx);
   if (!ch) return { ok: false, error: 'বুকিং বটের WhatsApp নম্বর নেই' };
   const { sendOut } = await import('./inboxch.js');
-  try { const r = await sendOut(ctx, ch, { external_id: to }, { kind: 'text', text }); return r && r.ok ? { ok: true } : { ok: false, error: str(r && r.error) || 'পাঠানো যায়নি' }; }
+  try {
+    const r = await sendOut(ctx, ch, { external_id: to }, { kind: 'text', text });
+    // olinbox-1: what the bot sends to a doctor, the team or a patient by phone shows in the Inbox too
+    if (r && r.ok) { try { await ctx.tx.savepoint(async () => (await import('./inbox.js')).keepSide(ctx, ch, { peer: to, direction: 'out', text, externalId: r.externalId })); } catch (e) { console.error('keepSide', e && e.message); } }
+    return r && r.ok ? { ok: true } : { ok: false, error: str(r && r.error) || 'পাঠানো যায়নি' };
+  }
   catch (e) { return { ok: false, error: String((e && e.message) || e).slice(0, 200) }; }
 }
 export function askText(s, c, d, p) {

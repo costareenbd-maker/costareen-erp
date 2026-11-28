@@ -23,7 +23,8 @@ web.on(/generativelanguage\.googleapis\.com/, () => {
   return { status: 200, body: { candidates: [{ content: { parts } }], usageMetadata: { promptTokenCount: 10, candidatesTokenCount: 5 } } };
 });
 const wa = [];
-web.on(/evo\.test/, (url, opts) => { if (/message\/send/.test(url)) wa.push({ url, ...JSON.parse(opts.body) }); return { status: 201, body: { key: { id: 'W' + wa.length } } }; });
+let waN = 0;   // olinbox-1: every sent message gets its own id, as WhatsApp gives (the Inbox keeps an id once)
+web.on(/evo\.test/, (url, opts) => { if (/message\/send/.test(url)) wa.push({ url, ...JSON.parse(opts.body) }); return { status: 201, body: { key: { id: 'W' + (++waN) } } }; });
 const waTo = (n) => wa.filter((m) => String(m.number || '').replace(/@.*/, '') === n);
 const waText = (m) => String(m.text || (m.textMessage && m.textMessage.text) || '');
 
@@ -112,7 +113,12 @@ check('the doctor\'s "হ্যাঁ" is caught (not a patient chat)', res && r
 let c = (await sql`select * from clinic_consults where id = ${C2}`)[0];
 check('-> confirmed, the hold is gone', c.state === 'confirmed' && !c.hold_until && /হ্যাঁ/.test(c.doctor_said), c);
 check('the patient is told (WhatsApp to the patient) and the doctor thanked', waTo('8801712000002').length === 1 && /সুখবর/.test(waText(waTo('8801712000002')[0])) && waTo('8801711000001').length === 1, wa);
-check('no patient conversation was made for the doctor', (await sql`select count(*)::int n from inbox_conversations where channel_id = ${W.id}`)[0].n === 0);
+// olinbox-1: the doctor's message and the bot's answer are kept in the Inbox; the doctor is not made a patient, the AI does not answer
+const dconv = (await sql`select v.* from inbox_conversations v join inbox_contacts k on k.id = v.contact_id where v.channel_id = ${W.id} and k.external_id = '8801711000001'`)[0];
+const dmsgs = dconv ? await sql`select direction, author, text from inbox_messages where conversation_id = ${dconv.id} and direction <> 'note' order by id` : [];
+check('the doctor’s chat shows in the Inbox: her "হ্যাঁ" then the bot’s thanks', dmsgs.length >= 2 && dmsgs.some((m) => m.direction === 'in' && /হ্যাঁ পারব/.test(m.text)) && dmsgs[dmsgs.length - 1].direction === 'out', dmsgs);
+check('no AI answer is waiting on the doctor’s chat, and she is not a patient', dconv && !dconv.reply_due_at && (await sql`select count(*)::int n from clinic_patients where business_id = ${FIX.B} and phone like '%1711000001'`)[0].n === 0, dconv);
+check('the patient told by phone has the bot’s message in the Inbox too', (await sql`select count(*)::int n from inbox_messages m join inbox_conversations v on v.id = m.conversation_id join inbox_contacts k on k.id = v.contact_id where v.channel_id = ${W.id} and k.external_id = '8801712000002' and m.direction = 'out' and m.text like '%সুখবর%'`)[0].n === 1);
 
 r = await mgr('erpClinicBook', [{ doctorId: D1, patientId: P2, day: in2, time: '20:15', askDoctor: true }]);
 const C3 = r.id;
@@ -202,7 +208,10 @@ wa.length = 0;
 res = await asB(async (ctx) => ib.ingest(ctx, W, { from: '8801799000001', text: 'kal ke ke ase?', id: 't1' }));
 check('a team phone\'s message is an order (not a patient chat)', res && res.doctor, res);
 check('the bot answers the team phone with what it found', waTo('8801799000001').some((m) => /বুকিং/.test(waText(m))), wa);
-check('no patient conversation for the team phone', (await sql`select count(*)::int n from inbox_conversations v join inbox_contacts k on k.id = v.contact_id where v.channel_id = ${W.id} and k.external_id like '%799000001%'`)[0].n === 0);
+// olinbox-1: the team's order and the bot's answer show in the Inbox; no patient is made for the team phone
+const tmsgs = await sql`select m.direction, m.text from inbox_messages m join inbox_conversations v on v.id = m.conversation_id join inbox_contacts k on k.id = v.contact_id where v.channel_id = ${W.id} and k.external_id like '%799000001%' and m.direction <> 'note' order by m.id`;
+check('the team phone’s order and the bot’s answer show in the Inbox', tmsgs.some((m) => m.direction === 'in' && /ke ke ase/.test(m.text)) && tmsgs.some((m) => m.direction === 'out' && /বুকিং/.test(m.text)), tmsgs);
+check('no patient for the team phone', (await sql`select count(*)::int n from clinic_patients where business_id = ${FIX.B} and phone like '%799000001'`)[0].n === 0);
 const cnoRow = (await sql`select no from clinic_consults where business_id = ${FIX.B} and state = 'confirmed' and starts_at > now() order by starts_at limit 1`)[0];
 script = [
   [{ functionCall: { name: 'change', args: { no: cnoRow.no, action: 'paid', note: 'bKash 1111' } } }],

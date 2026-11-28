@@ -36483,11 +36483,13 @@ body[data-fdview="settings"] #o_cp .crumbs, body[data-fdview="tools"] #o_cp .cru
       (!m.configured ? '<span class="ib-tag test">PROVIDER HAS NOT ADDED THE META APP YET</span>' : m.connected ? '<button class="btn small" type="button" data-meta="refresh">Refresh</button><button class="btn small" type="button" data-meta="start">Log in again</button><button class="btn small" type="button" data-meta="off">Disconnect</button>' :
         '<button class="btn primary" type="button" data-meta="start">Connect with Facebook</button>') + '</div>';
     if (m.error) head += '<div class="note err" style="margin-top:8px"><div class="ico">!</div><div>' + esc(m.error) + '</div></div>';
+    if (m.warn) head += '<div class="note err" style="margin-top:8px"><div class="ico">!</div><div>' + esc(m.warn) + '</div></div>';
+    if (m.configured) head += '<div class="sub" style="margin-top:8px">On Facebook\'s screen keep <b>every</b> page ticked (this business\'s and your other businesses\') — a page left out stops sending chats everywhere.</div>';
     if (!m.connected) return '<div class="ib-c" style="margin-bottom:14px">' + head + '</div>';
     var use = function (kind, id, used, label) { return used ? '<span class="ib-tag ai">IN THE INBOX</span>' : '<button class="btn small primary" type="button" data-metause="' + kind + '" data-id="' + esc(id) + '">' + esc(label) + '</button>'; };
     var rows = (m.pages || []).map(function (p) {
       return '<div class="line" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:8px 0;border-top:1px solid var(--fd-border)"><span style="flex:1;min-width:160px"><b>' + esc(p.name) + '</b><span class="sku"> · Facebook page</span></span>' + use('page', p.id, p.used, 'Use for Messenger') +
-        (p.ig ? '<span style="flex-basis:100%;height:0"></span><span style="flex:1;min-width:160px;padding-left:14px">↳ <b>@' + esc(p.ig.username) + '</b><span class="sku"> · Instagram</span></span>' + use('ig', p.ig.id, p.igUsed, 'Use for Instagram') : '') + '</div>'; }).join('');
+        (p.ig ? '<span style="flex-basis:100%;height:0"></span><span style="flex:1;min-width:160px;padding-left:14px">↳ <b>@' + esc(p.ig.username) + '</b><span class="sku"> · Instagram</span></span>' + (m.igAllowed || p.igUsed ? use('ig', p.ig.id, p.igUsed, 'Use for Instagram') : '<span class="ib-tag test" title="The Meta app\'s Facebook login does not ask for Instagram messages yet (instagram_basic, instagram_manage_messages). The provider adds them to the login, then press Log in again.">INSTAGRAM NOT ALLOWED ON THE LOGIN YET</span>') : '') + '</div>'; }).join('');
     (m.wabas || []).forEach(function (w) { (w.phones || []).forEach(function (n) {
       rows += '<div class="line" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:8px 0;border-top:1px solid var(--fd-border)"><span style="flex:1;min-width:160px"><b>' + esc(n.number) + '</b><span class="sku"> · WhatsApp (official) · ' + esc(n.name || w.name) + '</span></span>' + use('phone', n.id, n.used, 'Use for WhatsApp') + '</div>'; }); });
     var ads = (m.adAccounts || []).length ? '<div class="sub" style="margin-top:10px">Ad accounts on this login (for ads, later): ' + m.adAccounts.map(function (a) { return esc(a.name) + (a.active ? '' : ' (inactive)'); }).join(', ') + '</div>' : '';
@@ -36544,7 +36546,7 @@ body[data-fdview="settings"] #o_cp .crumbs, body[data-fdview="tools"] #o_cp .cru
         var embed = c.kind === 'webchat' ? '<div class="sub" style="margin-top:8px">Paste into your website:</div><div class="ib-code">&lt;script src="' + esc(location.origin) + '/chat-widget.js" data-chat="' + esc(c.chatUrl) + '" async&gt;&lt;/script&gt;</div>' : '';
         return '<div class="ib-c"><div style="display:flex;gap:8px;align-items:center"><h3 style="flex:1">' + esc(c.name) + '</h3>' + st + '</div><div class="sub">' + esc(c.kindName) + (c.externalId ? ' · ' + esc(c.externalId) : '') + '</div>' +
           (!c.official ? '<div class="ib-risk">⚠️ Not Meta\'s official system — the number can be banned. Only people who wrote first are answered.</div>' : '') +
-          '<div class="sub">' + esc(KIND_HELP[c.kind]) + '</div>' +
+          '<div class="sub">' + esc(KIND_HELP[c.kind]) + '</div>' + (typeof olbAgentRow === 'function' ? olbAgentRow(c, d) : '') +
           (c.hookUrl && c.kind !== 'webchat' ? '<div class="sub">Webhook address:</div><div class="ib-code">' + esc(c.hookUrl) + '</div>' + (c.verify ? '<div class="sub" style="margin-top:6px">Verify word:</div><div class="ib-code">' + esc(c.verify) + '</div>' : '') : '') + embed +
           tplBox(c) + (c.kind === 'email' ? mailBox(c) : '') +
           (keyFields.length ? '<div class="ib-form" style="margin-top:10px">' + keyFields.map(function (k) { return '<label>' + KL[k] + (c.keys[k] ? ' <span class="ib-tag ai">saved</span>' : '') + '<input class="i" type="password" autocomplete="off" data-chkey="' + k + '" placeholder="' + (c.keys[k] ? 'saved — type to replace' : '') + '"></label>'; }).join('') + '</div>' : '') +
@@ -71480,5 +71482,41 @@ html[data-theme="dark"] .dkx-in,html[data-theme="dark"] .dkx-ta{background:#1213
 })();
 </script>
 
+
+<!-- olinbox-1: Oliareen's Inbox - who answers on each channel (the sales assistant or the Doctor desk's booking
+     assistant, whose WhatsApp is the number linked on Doctor desk > Bot). Server: erpInboxChannels.agents,
+     erpInboxChannelSave settings.agent. Classes olb-* only. -->
+<style>
+.olb-who{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:10px 0 4px;padding:9px 10px;border:1px solid var(--fd-border);border-radius:10px;background:var(--fd-soft, rgba(127,127,127,.06))}
+.olb-who b{font-size:13px}
+.olb-who select{width:auto;min-width:200px;max-width:100%}
+.olb-who .olb-wa{font-size:12px;opacity:.8;flex-basis:100%}
+@media (max-width:640px){.olb-who select{min-width:0;width:100%}}
+</style>
+<script>
+(function () {
+  function e(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  // a WhatsApp number's job is set under WhatsApp numbers; every other channel picks its assistant here
+  window.olbAgentRow = function (c, d) {
+    var ag = (d && d.agents) || [];
+    if (ag.length < 2 || /^wa_/.test(c.kind)) return '';
+    var cur = (c.settings && c.settings.agent) || '';
+    var cl = ag.filter(function (a) { return a.key === 'clinic'; })[0];
+    return '<div class="olb-who"><b>Who answers here</b><select class="i" data-olbagent="' + e(c.id) + '">' + ag.map(function (a) {
+      return '<option value="' + e(a.key) + '"' + (a.key === cur ? ' selected' : '') + '>' + e(a.name) + '</option>'; }).join('') + '</select>' +
+      (cl ? '<span class="olb-wa">' + (cur === 'clinic' ? 'Booking assistant answers: free times, patient details, asks the doctor. ' : '') +
+        'Its WhatsApp: ' + (cl.wa ? e(cl.wa) + (cl.linked ? '' : ' (not linked yet — Doctor desk › Bot)') : 'none yet — Doctor desk › Bot') + '</span>' : '') + '</div>';
+  };
+  document.addEventListener('change', function (ev) {
+    var t = ev.target; if (!t || !t.getAttribute || !t.hasAttribute('data-olbagent')) return;
+    var id = t.getAttribute('data-olbagent'), v = t.value;
+    t.disabled = true;
+    srv('erpInboxChannelSave', [{ id: id, settings: { agent: v } }], function (r) {
+      if (window.IB) window.IB.chans = r; repaint();
+      toast(v === 'clinic' ? 'The booking assistant answers here now.' : 'The sales assistant answers here now.');
+    }, function (er) { t.disabled = false; fail(er); });
+  });
+})();
+</script>
 </body>
 </html>
