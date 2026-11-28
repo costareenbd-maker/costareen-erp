@@ -5619,6 +5619,18 @@ no number linked yet. Not seen live yet: a real patient chat, the doctor's yes/n
 - Dev checked 1440 + 390 (no sideways scroll). Only the card markup line, drHead and the clinic CSS changed.
 - LIVE #93 29 Nov 2026 (owner yes): #92 page + these hunks, sw cz-shell-v4-native-dkcard1, costareen-erp + office-erp.
 
+2026-11-29 — clinicqr-1 (owner: "Raj cannot connect the bot's WhatsApp ... make it fast, scan and it takes it")
+- Cause: the bot-link box showed the QR once; WhatsApp replaces the link QR about every 20 s (the first after ~60 s), so the
+  picture on screen was dead by the time Raj scanned. Evolution log: the instance ended in repeated LOGOUT (QR ran out), one
+  Baileys "Invalid buffer" on a pairing-code try.
+- erpClinicConnectQr (a read, manager+ with the owner's act switch like erpClinicConnect): connectionState, then GET
+  /instance/connect - while 'connecting' Evolution returns its newest QR without a new round (checked on the live clinic
+  server: count 18 -> 19 rotated in place); 'close' starts a fresh round (with the number); 'open' = linked.
+- Page: the box asks every 3 s, swaps the QR image in place (no flicker), shows "N সেকেন্ড আগে নতুন হয়েছে", 220px QR with
+  the steps for the QR, stops after 4 minutes ("নতুন কোড" starts again), and turns into "যুক্ত হয়েছে" the moment the scan lands.
+- Tests: clinic_test 65 (4 new: sales refused, current QR while connecting, no new round while connecting, linked when open).
+- NOT the cure for "Couldn't link device": Evolution 2.3.7's Baileys drops companion_reg_refresh (evolution-api #2696); handled separately.
+- LIVE #95 29 Nov 2026 (owner yes): function allow.js + clinic.js (live #94 + this diff), page #94 + these hunks, sw cz-shell-v4-native-clinicqr1.
 2026-11-29 — olinbox-1 (owner: "the bot's chats must all show in the Inbox, not only as a booking bot; build Oliareen's Inbox for Facebook, Messenger and Instagram like Costareen's; assign the bot like Costareen's - its number is the linked one")
 - Why nothing showed: (1) on live the Doctor desk's WhatsApp (Evolution instance on /evoc) was never linked - "connecting", 0
   messages ever, so there was nothing to show; (2) in the code, a doctor's yes/no and a team order on the bot's number were
