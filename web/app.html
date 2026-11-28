@@ -65010,6 +65010,15 @@ button.cd-score{cursor:pointer}button.cd-score:hover{border-color:var(--rule2);c
     [v.querySelector('.cd-tab.on'), v.querySelector('.cd-days button[aria-pressed="true"]')].forEach(function (tb) { var row = tb && tb.parentNode; if (row && row.scrollWidth > row.clientWidth) { var l = tb.offsetLeft - row.offsetLeft; if (l < row.scrollLeft || l + tb.offsetWidth > row.scrollLeft + row.clientWidth) row.scrollLeft = Math.max(0, l - 16); } }); }
   var rp = repaint;
   repaint = function () { navSync(); if (typeof VIEW === 'undefined' || VIEW !== 'contentdesk') return rp.apply(this, arguments); paint(); load(); };
+  // navfix-1 (owner 29 Nov 2026): a later block's screen (Doctor desk, Benndar Express...) paints without passing through this
+  // repaint, so a page opened straight on it left the Content desk menu item hidden. Show it whenever this business has
+  // its desk (never hides, never moves the screen - hiding stays with navSync above).
+  (function () {
+    function navShow() { var b = document.querySelector('#nav button[data-view="contentdesk"]'); if (b && b.style.display !== 'flex' && on()) { b.style.display = 'flex'; document.documentElement.setAttribute('data-cdesk', '1'); } }
+    function watch() { var n = document.getElementById('nav'); if (!n || !window.MutationObserver) return false; new MutationObserver(navShow).observe(n, { childList: true, subtree: true, attributes: true, attributeFilter: ['style', 'class'] }); return true; }
+    try { if (!watch()) document.addEventListener('DOMContentLoaded', watch); } catch (e) {}
+    var t = 0, iv = setInterval(function () { try { navShow(); } catch (e) {} if (++t > 90) clearInterval(iv); }, 1000);
+  })();
   function draftOf(id) { return ((CD.drafts && CD.drafts.waiting) || []).filter(function (d) { return String(d.id) === String(id); })[0]; }
   function vurl(id, cb) {
     if (CD.url[id]) return cb(CD.url[id]);

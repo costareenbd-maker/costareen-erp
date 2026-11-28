@@ -5660,3 +5660,5 @@ no number linked yet. Not seen live yet: a real patient chat, the doctor's yes/n
   instagram_manage_messages to the Meta app's Facebook Login for Business configuration (dashboard click, the owner's);
   Instagram messages from people outside the app's roles need Meta's App Review for instagram_manage_messages. Messenger
   answers after 24 h need the templates (unchanged).
+
+- 29 Nov 2026 navfix-1: the Content desk menu item stayed hidden when the page opened straight on a later block's screen (Doctor desk after a reload) - a MutationObserver + 90 s poll now shows it whenever the business has its desk (never hides, never moves the screen). Found on the owner's account (Oliareen). Live release waits for the owner's yes (kit scratchpad navfix, page = #95 + this fix).
