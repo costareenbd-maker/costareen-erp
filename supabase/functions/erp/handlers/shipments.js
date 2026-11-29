@@ -18,6 +18,8 @@
 //   erpShipBags() · erpShipBag({code}) · erpShipBagNew({nickname}) · erpShipBagSave({id, nickname}) · erpShipBagReplace({id, reason, nickname?})
 //   erpShipPeople() · erpShipPerson({id}) · erpShipPersonSave({id?, name, phone, email, city, waOk, note, photo?})
 import { getConfig } from '../lib/ext.js';
+import { goodsOf, packOut, arriveInto, onHand } from './shipstock.js';
+import { incomeOfShip } from './shipparcel.js';
 
 const str = (v) => String(v == null ? '' : v).trim();
 const int = (v) => { const n = parseInt(v, 10); return Number.isFinite(n) ? n : 0; };
@@ -88,7 +90,7 @@ function tripOut(t, extra, now) {
 }
 export function normCode(q) {
   const s = str(q).toUpperCase();
-  const m = s.match(/(?:^|[^A-Z])(BG|AC|TR|C)[-\s]?(\d{1,6})\b/);
+  const m = s.match(/(?:^|[^A-Z])(BG|AC|TR|PC|C)[-\s]?(\d{1,6})\b/);
   if (m) return m[1] + '-' + String(int(m[2])).padStart(4, '0');
   return '';
 }
@@ -125,14 +127,18 @@ export async function erpShip(ctx, payload) {
     t = code ? (await ctx.tx`select * from ships where business_id = ${ctx.biz} and code = ${code}`)[0] : null;
     if (!t) throw new Error('No shipment with that code.');
   }
-  const items = await ctx.tx`select id, name, qty, got_qty, for_label, place, bag_id from ship_items where ship_id = ${t.id} and struck_at is null order by id`;
+  const items = await ctx.tx`select id, name, qty, got_qty, for_label, place, bag_id, goods_id, from_place_id, owner_kind from ship_items where ship_id = ${t.id} and struck_at is null order by id`;
   const events = await ctx.tx`select what, by_name, at from ship_events where ship_id = ${t.id} order by id`;
   const carrier = t.carrier_id ? (await ctx.tx`select id, code, name, phone, email, city, wa_ok from ship_people where id = ${t.carrier_id}`)[0] : null;
   const bags = await bagsOf(ctx, t.id);
   return tripOut(t, {
     bags: bags.map((b) => ({ id: Number(b.id), code: b.code, nickname: b.nickname, bodyNo: b.body_no, nowBody: b.now_body, thumb: b.thumb || '' })),
-    items: items.map((i) => ({ id: Number(i.id), name: i.name, qty: i.qty, got: i.got_qty, for: i.for_label, place: i.place, bagId: i.bag_id == null ? null : Number(i.bag_id) })),
+    items: items.map((i) => ({ id: Number(i.id), name: i.name, qty: i.qty, got: i.got_qty, for: i.for_label, place: i.place, bagId: i.bag_id == null ? null : Number(i.bag_id),
+      goodsId: i.goods_id == null ? null : Number(i.goods_id), fromPlaceId: i.from_place_id == null ? null : Number(i.from_place_id), ownerKind: i.owner_kind })),
     events: events.map((e) => ({ what: e.what, by: e.by_name, at: iso(e.at) })),
+    stockPlace: t.stock_place_id ? ((await ctx.tx`select id, name from ship_places where id = ${t.stock_place_id}`).map((x) => ({ id: Number(x.id), name: x.name }))[0] || null) : null,
+    stockedAt: iso(t.stocked_at),
+    income: Number(t.step) >= 6 ? await incomeOfShip(ctx, t.code) : null,
     carrier: carrier ? { id: Number(carrier.id), code: carrier.code, name: carrier.name, phone: carrier.phone, email: carrier.email, city: carrier.city, waOk: carrier.wa_ok } : null,
   }, ctx.now);
 }
@@ -148,6 +154,10 @@ export async function erpShipFind(ctx, payload) {
   if (code.startsWith('TR-') || code.startsWith('AC-')) {
     const r = (await ctx.tx`select code from ships where business_id = ${ctx.biz} and code = ${code}`)[0];
     if (r) return { kind: 'trip', code: r.code };
+  }
+  if (code.startsWith('PC-')) {   // benstock-3: a parcel's QR
+    const pc = (await ctx.tx`select code from ship_parcels where business_id = ${ctx.biz} and code = ${code}`)[0];
+    if (pc) return { kind: 'parcel', code: pc.code };
   }
   if (code.startsWith('BG-')) {
     const b = (await ctx.tx`select id, code from ship_bags where business_id = ${ctx.biz} and code = ${code}`)[0];
@@ -288,7 +298,25 @@ export async function erpShipItems(ctx, payload) {
   const t = await trip(ctx, p.id);
   if (t.step > 0) throw new Error('This shipment is sealed. Items cannot change now.');
   if (p.add) {
-    const name = str(p.add.name).slice(0, 160), qty = int(p.add.qty) || 1;
+    let name = str(p.add.name).slice(0, 160), forLabel = str(p.add.for).slice(0, 40), ownerKind = 'ours', goodsId = null, fromPlace = null;
+    const qty = int(p.add.qty) || 1;
+    // benstock-1: a line packed from an office's stock (goodsId + fromPlace) or typed with whose goods it is
+    if (p.add.goodsId) {
+      const g = (await ctx.tx`select * from ship_goods where business_id = ${ctx.biz} and id = ${int(p.add.goodsId)}`)[0];
+      if (!g) throw new Error('That product is not in our stock list.');
+      goodsId = Number(g.id); name = g.name; ownerKind = g.owner_kind; forLabel = g.owner_label;
+      if (p.add.fromPlace) {
+        fromPlace = int(p.add.fromPlace);
+        const have = await onHand(ctx, goodsId, fromPlace);
+        const packed = Number((await ctx.tx`select coalesce(sum(i.qty), 0)::int as n from ship_items i join ships s on s.id = i.ship_id
+          where i.business_id = ${ctx.biz} and i.goods_id = ${goodsId} and i.from_place_id = ${fromPlace} and i.struck_at is null and s.step = 0`)[0].n);
+        if (qty + packed > have) throw new Error('Only ' + Math.max(0, have - packed) + ' left in that office for packing.');
+      }
+    } else if (name && p.add.ownerKind) {
+      goodsId = await goodsOf(ctx, { name, ownerKind: p.add.ownerKind, owner: forLabel, shopId: p.add.shopId, phone: p.add.phone });
+      const g = (await ctx.tx`select owner_kind, owner_label from ship_goods where id = ${goodsId}`)[0];
+      ownerKind = g.owner_kind; forLabel = g.owner_label;
+    }
     if (!name) throw new Error('Type the product name.');
     if (qty < 1 || qty > 100000) throw new Error('How many? A number from 1.');
     let pl = t.type === 'air' ? 'cargo' : (PLACES.includes(p.add.place) ? p.add.place : 'bag');
@@ -300,7 +328,7 @@ export async function erpShipItems(ctx, payload) {
     }
     const n = (await ctx.tx`select count(*)::int as n from ship_items where ship_id = ${t.id} and struck_at is null`)[0].n;
     if (n >= 300) throw new Error('At most 300 lines in one shipment.');
-    await ctx.tx`insert into ship_items (business_id, ship_id, name, qty, for_label, place, bag_id) values (${ctx.biz}, ${t.id}, ${name}, ${qty}, ${str(p.add.for).slice(0, 40)}, ${pl}, ${bagId})`;
+    await ctx.tx`insert into ship_items (business_id, ship_id, name, qty, for_label, place, bag_id, goods_id, from_place_id, owner_kind) values (${ctx.biz}, ${t.id}, ${name}, ${qty}, ${forLabel}, ${pl}, ${bagId}, ${goodsId}, ${fromPlace}, ${ownerKind})`;
   }
   if (p.qty) {
     const q = int(p.qty.qty);
@@ -329,6 +357,7 @@ export async function erpShipStep(ctx, payload) {
   if (str(p.action) === 'seal' || str(p.action) === 'book') {
     const n = (await ctx.tx`select count(*)::int as n from ship_items where ship_id = ${t.id} and struck_at is null and qty > 0`)[0].n;
     if (!n) throw new Error('Add what is inside before sealing.');
+    await packOut(ctx, t);   // benstock-1: lines packed from an office's stock leave that office now
   }
   if (t.type === 'trip' && str(p.action) === 'hand' && !t.carrier_id) throw new Error('Choose who carries it first.');
   const f = { step: to };
@@ -393,6 +422,7 @@ export async function erpShipCheck(ctx, payload) {
     if (items.some((i) => i.got_qty == null)) throw new Error('Count every line first (or press "all match").');
     const off = items.filter((i) => i.got_qty !== i.qty);
     await touch(ctx, t.id, { step: 6, checked_at: new Date() });
+    if (p.placeId) await arriveInto(ctx, { ...t, step: 6 }, p.placeId);   // benstock-1: what was found goes into this office
     await log(ctx, t.id, off.length ? 'Counted: ' + off.length + ' line(s) do not match - ' + off.map((i) => i.name + ' ' + i.got_qty + '/' + i.qty).join(', ').slice(0, 300) : 'Counted: everything matches');
   } else await touch(ctx, t.id, {});
   return erpShip(ctx, { id: t.id });

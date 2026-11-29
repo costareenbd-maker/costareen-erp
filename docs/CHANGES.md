@@ -5424,6 +5424,39 @@ structure, with two small choices.
   the upload passes no draft id. The engine also runs unchanged on a database without migration 187. That live job
   stays failed: Raj resends the prompt.
 
+## clinic-1 — Doctor desk (ডাক্তার ডেস্ক), 28 Nov 2026 (dev, owner-only app `clinic`)
+
+Owner (28 Nov): Oliareen's dermatologists now see customers on video calls; keep doctor and patient profiles, a WhatsApp
+bot like Alvi books the slot and asks the doctor itself, and the schedule shows one line per doctor like the Brand desk
+(tap a slot = the patient, tap the line = the doctor). Research: cal.com (weekly hours + overrides, length/buffer/notice,
+"requires confirmation"), Medplum/FHIR (hold -> pending -> booked, serialised booking), Jane/Cliniko/DocTime (status
+colours, reminder with the call link, pay first in Bangladesh). Mock + screenshots in `.impeccable/mocks/doctor-desk-2026-11-28/`.
+
+- Migration `188_clinic.sql`: clinic_doctors, clinic_hours (weekly, Dhaka minutes), clinic_offs (struck, never deleted),
+  clinic_patients (consent date + words), clinic_consults (requested / confirmed / done / no_show / cancelled / declined /
+  expired; nothing deleted), clinic_events, clinic_photos. RLS manager.
+- `handlers/clinic.js`: erpClinic (day / 7 / 30 days, free slots, waits, bot state) + slots, patients, patient page
+  (consults, photos, the bot chat, history), doctor save + weekly hours + days off, patient save + photos, book (the
+  doctor's row is locked; overlap refused; outside hours refused unless "any time"), erpClinicAct (confirm, decline, ask
+  again, cancel with reason, done / no-show after the time, paid, note + follow-up, call link, move = old cancelled + new),
+  assistant settings (owner only).
+- The bot: a WhatsApp number with purpose **clinic** (wanumbers.js "Doctor booking"). inbox.js: ingest lets clinic chats
+  through, agentReply hands them to `clinicReply` (its own prompt + tools: doctors, free_times, save_patient, book,
+  my_bookings, cancel_booking, handover; consent before details; never says it is an AI; never diagnoses), deliver no
+  longer reroutes a clinic number to Alvi. `doctorInbound`: the doctor's "হ্যাঁ" / "না" / "#C-12 ok" from their own phone
+  (or in the doctors' group set in the settings) confirms or declines; the patient is told at once with the fee/pay text
+  or three other times. Photos the patient sent in the chat are put on the profile at booking.
+- Timer `clinicJob` (jobs.js, with the studio job): holds that ran out -> expired + other times to the patient + team
+  phones; the doctor nudged once half-way; reminders the day before (3-24 h, unpaid fee) and N minutes before (link; the
+  doctor hears it too).
+- Page block `clinic-1` (menu "Doctor desk"): tabs সময়সূচি / রোগী / ডাক্তার / বুকিং বট; wait bar; day lanes per doctor
+  (sittings, free runs merged, now rule), 7-day grid, 30-day counts; "আপনার দেখা দরকার" cards; today's flow; drawers for
+  patient, doctor, booking (free slots), doctor form with weekly hours, day off; bot rules form.
+- Tests: `clinic_test.mjs` 48/48; apps_test / wanumbers_test counts updated (+1 app, +1 purpose); inbox, superior,
+  cgroups, salesagent, mgrdesk, holds, studio, contentdesk, serverfinal, shareholder, reviews green.
+- NOT done: the bot's own WhatsApp number (owner gives a SIM, then Inbox > WhatsApp numbers > purpose Doctor booking);
+  real doctor + hours on Oliareen (only demo on dev); live release waits for the owner's yes; payment is marked by hand
+  (no bKash API); WhatsApp group booking by patients only talks times (health details go to a direct chat, by design).
 - 28 Nov 2026 #84: studioref-1 released to LIVE (owner yes): migration 187 on postgres + both *_native, 4 function files = live + only the studioref diff, page = #83 source + studioref hunks; real browser upload checked; Raj told on WhatsApp with marked screenshots.
 
 ## studioref-2 (28 Nov 2026): a reference video as a LINK in the Content desk Studio (DEV)
@@ -5450,6 +5483,39 @@ structure, with two small choices.
 - NOT done: Instagram / TikTok / Facebook often need a login for yt-dlp; then the job runs without the style video and
   says so (no cookies are used on purpose). Live waits for the owner's yes.
 
+- 28 Nov 2026 nolimit-1: the Studio prompt / feedback has no length limit any more (was 4000 characters, cut silently). Owner asked; Raj told on WhatsApp. Test: a 13,000-character prompt is kept whole (studio_test 36/36).
+
+## studiojson-1 (28 Nov 2026): a JSON video prompt in the Content desk Studio (DEV)
+
+Owner (for Raj, Oliareen's marketer): "Raz vai ke ekta json er jayga kore dew promt er jaygay ekta option".
+- Page: the paperclip menu has a fourth item "JSON দিন". It opens a small box under the bar (new-video bar and feedback
+  bar): a monospace paste area with no length limit + "ফাইল (.json) বাছুন" (FileReader, 1 MB guard), "যোগ করুন"
+  (Ctrl+Enter), Esc / × closes. Checked with JSON.parse; a mistake is said in plain Bangla with the line and column of the
+  first wrong character (a small scanner, the same on the server, because newer V8 messages often give no position) and
+  the cursor jumps there. A good JSON becomes a chip "JSON · <N টা দৃশ্য | first top keys>" with ×; a tap opens it again
+  to view / edit. With a JSON the prompt may be empty; without one the 3-character rule stays (feedback now 3 too, as the
+  server always had). The work log shows each JSON folded ("JSON · ৩টা দৃশ্য"), pretty-printed when opened.
+- Server: migration 189_studio_json.sql (additive): content_studio_msgs.spec + content_studio_jobs.spec, type json (not
+  jsonb: jsonb sorts her keys; stored as text cast to json so her key order stays). erpStudioAsk takes spec (text or
+  object): must parse, be an object/list, not empty, <= 1 MB; a JSON-only new video is named from its title/name key or
+  "JSON ভিডিও · Nটা দৃশ্য". erpStudioProject log lines carry spec; the feedback list names a JSON-only line "JSON প্রম্পট".
+  No new call names (allow.js / security.js unchanged). Gate = manager, as the Studio.
+- Engine (PC, not in this repo; backup G:/bendar-brand/bizdesk/studio/studio_run.py.bak-studiojson1; bizvideo.py
+  unchanged). Owner's clarification the same day: "the JSON is only a gateway" - like a JSON prompt pasted into an AI
+  chat. So no spec-mapping machinery: the raw JSON (pretty, whole; only a JSON over 60,000 characters is cut, and the log
+  says so) goes to the brief writer, the scene planner (STUDIO ref_text) and the revise step as her request ("the
+  marketer gave this JSON prompt; build the video from it"); the owner's locked rules still win and anything they do not
+  allow goes into "dropped" in Bangla. Every new line runs only when a JSON is present; a database without 189 (live
+  today) gives no spec key and the old path runs unchanged. Engine unit check 8/8 (no DB, no AI).
+- studiojson-1c (same day): nothing starts on paste or attach - only the send button sends. No extra steps: a good JSON
+  pasted into the box becomes the chip at once, and send takes a JSON still open in the box (checked first). 1b: the box
+  header icon had no size on dev (fixed).
+- Tests: new studiojson_test (27): pure checks, sales refused, bad JSON with line/column, unfinished JSON, string-only,
+  empty, > 1 MB, 3-character rule without JSON, nothing written by refusals, JSON-only ask, key order kept on the job row,
+  titles, JSON + prompt, old ask without spec, JSON-only feedback = revise with its own JSON, log keeps both, rules log
+  word, owner reads it, other business untouched. studio_test 36, studioref_test 60, contentdesk_test 116 green.
+- NOT done: no dev engine render with a JSON yet (unit check only); no new Flow/Veo clips from her JSON (library clips
+  only, like the rest of the studio); her voice-over words still pass the script writer / humanizer, so a word can change. Live waits for the owner's yes (one combined kit with studioref-2 is prepared).
 2026-11-28 — nosplash-oli-1 (owner: "ERP-তে লোড হওয়ার সময় আমার যে ছবি আসে ... অলিয়ারিনে ঢুকবে এমন কেউ সেই ছবি দেখবে না")
 - The loading poster (bnsplash-1, icons/splash-*.webp) carries the owner's own photo. Brand fence: nobody who opens
   Oliareen sees it, Raj (manager) included. Oliareen now gets the plain loader: the animated Benndar B "লোড হচ্ছে…" on the
@@ -5461,3 +5527,187 @@ structure, with two small choices.
   no photo (the first load on a new device is always plain, even for the owner; the photo comes from the next load).
 - NOT changed: the splash images stay on the site (a bare URL still opens them); phone once-per-visit / computer every
   load, the 1.8 s minimum and tap-to-skip are the same for both loaders.
+- 1b/1c: the plain-loader class goes with the splash; on a phone the plain loader sits in the middle (the poster
+  version stays low, under the face).
+- Checked on dev (owner, desktop 1440 + phone 390): Demo 3D Shop = poster with photo; Oliareen (demo) = plain B, no
+  splash picture requested; switching business flips the device flag at once.
+- LIVE #88 29 Nov 2026 (owner yes): page = #87 clinic-1 live source + these hunks, sw cz-shell-v4-native-nosplasholi1,
+  costareen-erp + office-erp. Checked live: a device with no key gets the plain loader, then the sign-in card.
+
+### clinic-1 LIVE #87 (29 Nov 2026)
+Owner: "ডাক্তারের ডেস্ক লাইভে দিয়ে দাও". Migration 188, function file-by-file (clinic diff only), page = #86 + clinic block (sw clinic1).
+Doctor desk now in the Today menu group (clinic-1c). Oliareen: 8 unused menu screens off; first doctor Dr. Nusrat Nobi
+(from Raj's WhatsApp: poster + prescription pad; hours, WhatsApp, BMDC still empty); assistant renamed "সাদিয়া".
+The booking bot's WhatsApp lives on its OWN Evolution server (Mac evolution-clinic, /evoc), set as Oliareen's server only;
+no number linked yet. Not seen live yet: a real patient chat, the doctor's yes/no, reminders.
+
+2026-11-29 — nosplash-oli-2 (owner: "অলিয়ারিনের ও যে লোগোটা রয়েছে সেই লোগোটা সেট করে দাও অলিয়ারিনের জন্য")
+- Oliareen's loading screen now shows Oliareen's own logo (G:/oliareen-brand logo-rose + mark-rose, inline SVG): the full
+  "oliareen / BEAUTY & SKINCARE" logo on top, the Oliareen mark breathing inside rose / pink rings with a gold dot, and
+  "লোড হচ্ছে…", on Oliareen cream #FBF3F0. Centred on computer and phone.
+- Device flag localStorage `bn_splash_oli` = 1 (set by bnSplashRemember when the active business is Oliareen, removed
+  otherwise and on both sign-outs). A new device / unknown state still gets the neutral Benndar B loader (no photo).
+- Checked on dev (1440 + 390). LIVE #89 29 Nov 2026 (owner yes): #88 page + these hunks, sw cz-shell-v4-native-nosplasholi2,
+  costareen-erp + office-erp; live shows the logo loader when the device remembers Oliareen.
+
+2026-11-29 — oli-look-1 (owner: Oliareen's icon instead of the cut-off logo; Oliareen-only colours; desks fill the monitor; doctor photo)
+- Menu logo slot (#bizMark, both paint paths incl. the first-paint fd_shell copy): while Oliareen is the business in use it shows
+  Oliareen's square mark (G:/oliareen-brand/mark/oliareen-mark-rose.svg, inline) instead of the wide "oliareen BEAUTY &
+  SKINCARE" logo that was cut off in the square. The uploaded wide logo is untouched (invoices, quotations, letterheads).
+- Oliareen-only colours: fdThemeNow wrapper puts rose #AB3C50 as the accent (fdAccentTokens, contrast-checked) and, in light
+  mode, a warm cream page (#FBF3F0, rose-tinted surfaces / borders / sidebar) on top of the person's own theme; html[data-oli].
+  Never saved as their theme choice; any other business keeps its own look; switching business repaints at once.
+  The Clean look pins its colours with !important, so the same palette is also set in CSS under html[data-oli="1"]
+  (light: cream page, rose accent, pink #F7C1C5 for the selected states that were lime; dark: deep plum-grey + light rose).
+- Doctor desk (.dk, was max 1320px) and Content desk (.cd, was max 1280px) now fill the screen; on big monitors they grow:
+  zoom 1.1 from 1700px wide, 1.22 from 2100, 1.35 from 2500, 1.6 from 3200.
+- Doctor photo: erpClinicDoctorPhoto (manager+, JPG/PNG/WEBP up to 6 MB, file in the clinic folder, name kept in
+  business_config clinic_dphoto_<doctor id> - no migration); erpClinic gives photoUrl per doctor. The page shows it in the
+  doctor card, the schedule lane and the doctor sheet (72px), with a "ছবি দিন / ছবি বদলান" button on the doctor sheet.
+- Tests: clinic_test 61 (4 new: sales refused, non-picture refused, manager sets it, photo link only for that doctor).
+- LIVE #92 29 Nov 2026 (owner asked): function file-by-file (allow, clinic, security = live + the photo diff only), page = #91 +
+  these hunks (sw cz-shell-v4-native-olilook1). Dr Nusrat Nobi's photo set on live. Dev checked at 1920 / 2560 (photo stand-in on a demo doctor).
+2026-11-29 — studiosteps-1 (owner 28 Nov, mockup approved "হ্যাঁ, বানাও"): the Content desk Studio step by step, for Raj
+- Raj wants to be asked at every step instead of getting a finished video at once. The Studio home now opens on step 1:
+  a stepper on top (আইডিয়া · ছবি · সিনের কার্ড · ভিডিও; done steps ✓ in lime, he can go back), the idea box with the
+  existing 📎 (pictures / video / link / JSON), "ছবি বানান →" and the line "৫–১০ মিনিটে ৪টা ছবি আসবে। ভিডিও এখনো বানানো হবে
+  না।". The old one-shot prompt -> video stays behind a small "সরাসরি ভিডিও বানান" link (and "ধাপে ধাপে বানান" back).
+- Step 2 ছবি: 4 pictures (2 across on a phone, 4 on a computer); a big ✓ on each, "↻ আবার" (same prompt, new picture),
+  "✎ বদলান" (a note -> that picture remade with the change), a free feedback box (the AI decides which pictures to remake
+  and says so in the work log), the AI's advice line (Claude looks at the set, e.g. "৩ নম্বর ছবিতে ... আবার বানাব?"),
+  "আজ আর Nটা ছবি বানানো যাবে", "আরো ৪টা ছবি বানান". Button "Nটা ছবি দিয়ে সিনের কার্ড বানান →".
+- Step 3 সিনের কার্ড: per card the picture, "সিন k · N সেকেন্ড", the spoken line, the on-screen text chip; "✓ ঠিক",
+  "✎ বদলান" (picture picker, seconds, line, on-screen text, or "AI-কে বলুন" for that card only, or "এই সিনটা বাদ দিন"),
+  ↑ ↓, "+ সিন যোগ করুন", the AI's advice line, "ভিডিও এডিট করে দিন →".
+- Step 4 ভিডিও: the video from the cards (each picture a still with the studioref-1 gentle push, the lines voiced in the
+  Studio voice with captions, on-screen text as headlines, the last card as the follow closer, Studio music); versions;
+  feedback -> Claude adjusts the cards (new set, old kept as 'replaced') -> next version; "↺ সিনের কার্ডে ফিরে যান";
+  সেভ / ড্রাফটে দিন as before. A bell line + WhatsApp when the first pictures and each video are ready (remakes and card
+  changes stay quiet). Work log (folded) under every step.
+- Pictures: the business's OWN ChatGPT picture path (gpt-image-2 job on the AI gateway, called inside brand-bizdesk-oliareen
+  with its own AI key), cast faces / his product photos used as the reference picture so faces and products stay the
+  same; Claude writes every picture prompt (bootcamp still rules, Oliareen cast + rooms, no invented products, locked rules
+  win, dropped asks said in Bangla). Day cap 30 (business_config studio_pic_day); over it - or on a ChatGPT usage limit -
+  pictures WAIT (job wait_until: tomorrow 00:05 Dhaka / 30 min) and the page says so; nothing is refused or lost.
+- Server: migration 190 (projects.mode/step/idea/advice, jobs kinds pics/cards/render + detail + wait_until, tables
+  content_studio_pics + content_studio_cards, RLS like 177, nothing deleted). handlers/studiosteps.js (15 calls, manager;
+  engine call erpContentStudioSteps = owner + engine key); studio.js: projects say their mode, the one-shot feedback /
+  "আরো ভালো করুন" refuse a step project, bell/WhatsApp know picture jobs (to_jsonb read, safe without 190). Tests:
+  studiosteps_test 55; studio 36, studioref 60, studiojson 27, contentdesk 116 green.
+- Engine (PC, shared with the LIVE queue; backups studio_run.py.bak-studiosteps1, bizvideo.py.bak-studiosteps1 - bizvideo
+  unchanged): new studio_steps.py; studio_run.py runs picture/card jobs in their own light lane (.studio-light.lock, never
+  behind a render; bizvideo only watches .studio.lock), the heavy lane skips those kinds, a 'render' job builds the plan
+  straight from the cards. A database without 190 has none of these kinds: the live queue runs as before.
+- Engine render details: each picture clip is 14-18 s; a card longer than ~6 s becomes two scenes on the same picture (the
+  house template cuts at most 8 s of a clip per scene, 'FREEZE' otherwise); a retried render job starts its render project clean.
+- Dev check 29 Nov (Oliareen demo, project 3, desktop 1024 + phone 375, no sideways scroll): idea -> 4 REAL pictures on the
+  Oliareen ChatGPT path (~1 min each) + advice line (it caught a mirror reflection that did not match) -> remake with a note
+  -> 3 ticked -> 6 Claude cards (last = follow invite) + advice -> one card changed by the AI -> v1 video 40 s rendered ->
+  feedback "text bigger, last scene shorter" -> v2 (text 1.3x, last card 3 s). Dev videos uploaded to dev storage by hand
+  (STUDIO_DRY_UPLOAD). Screenshots + v1: .impeccable/mocks/studio-steps-2026-11-28/dev/.
+- NOT done: the card "seconds" are a guide (the voice length decides; a short line gets a pause up to 3 s); a style
+  video/link in the idea only shapes the card text (not the cut pace of the still video); pictures are not checked by a
+  second AI pass before he sees them (the advice line is the check). Live waits for the owner's yes (one combined kit with
+  studioref-2 + studiojson-1).
+
+2026-11-29 — dkcard-1 (owner: "the doctor's photo is far too small for the card - make them beautiful and professional", /impeccable polish)
+- Doctor desk > ডাক্তার: each doctor is a profile card - a 4:5 portrait (112px; 96px on a phone), a status pill (রোগী দেখছেন /
+  এখন বন্ধ), name 19px, degrees (2 lines max), BMDC number, what they treat; under a rule three figures (fee or ফ্রি, minutes
+  per patient, WhatsApp আছে / নেই) and the week bar. No photo = the initial large on the doctor's own colour. Hover lifts the
+  card with a soft shadow, keyboard focus ring in the doctor's colour, reduced motion respected. Grid min 360px, one column on a phone.
+- Doctor sheet: a 104px 4:5 portrait beside the name when there is a photo (the round initial stays when there is none).
+- Dev checked 1440 + 390 (no sideways scroll). Only the card markup line, drHead and the clinic CSS changed.
+- LIVE #93 29 Nov 2026 (owner yes): #92 page + these hunks, sw cz-shell-v4-native-dkcard1, costareen-erp + office-erp.
+
+2026-11-29 — clinicqr-1 (owner: "Raj cannot connect the bot's WhatsApp ... make it fast, scan and it takes it")
+- Cause: the bot-link box showed the QR once; WhatsApp replaces the link QR about every 20 s (the first after ~60 s), so the
+  picture on screen was dead by the time Raj scanned. Evolution log: the instance ended in repeated LOGOUT (QR ran out), one
+  Baileys "Invalid buffer" on a pairing-code try.
+- erpClinicConnectQr (a read, manager+ with the owner's act switch like erpClinicConnect): connectionState, then GET
+  /instance/connect - while 'connecting' Evolution returns its newest QR without a new round (checked on the live clinic
+  server: count 18 -> 19 rotated in place); 'close' starts a fresh round (with the number); 'open' = linked.
+- Page: the box asks every 3 s, swaps the QR image in place (no flicker), shows "N সেকেন্ড আগে নতুন হয়েছে", 220px QR with
+  the steps for the QR, stops after 4 minutes ("নতুন কোড" starts again), and turns into "যুক্ত হয়েছে" the moment the scan lands.
+- Tests: clinic_test 65 (4 new: sales refused, current QR while connecting, no new round while connecting, linked when open).
+- NOT the cure for "Couldn't link device": Evolution 2.3.7's Baileys drops companion_reg_refresh (evolution-api #2696); handled separately.
+- LIVE #95 29 Nov 2026 (owner yes): function allow.js + clinic.js (live #94 + this diff), page #94 + these hunks, sw cz-shell-v4-native-clinicqr1.
+2026-11-29 — olinbox-1 (owner: "the bot's chats must all show in the Inbox, not only as a booking bot; build Oliareen's Inbox for Facebook, Messenger and Instagram like Costareen's; assign the bot like Costareen's - its number is the linked one")
+- Why nothing showed: (1) on live the Doctor desk's WhatsApp (Evolution instance on /evoc) was never linked - "connecting", 0
+  messages ever, so there was nothing to show; (2) in the code, a doctor's yes/no and a team order on the bot's number were
+  handled by doctorInbound and never stored, and what the bot sent them (sendWa -> sendOut, not deliver) was never written.
+  Patient chats already went through deliver and were stored.
+- inbox.js keepSide(): the doctor's / team's message (kept first, inside one savepoint with doctorInbound - if doctorInbound
+  does not take it, it is undone and the normal patient path runs) and every sendWa message from clinic.js (one hook after a
+  good send) are kept in the Inbox chat for that number (author customer / ai, "Doctor desk bot"). Same WhatsApp id twice =
+  kept once. The AI never answers those chats (doctorInbound still takes them first); a patient told by phone now has the
+  bot's message in their chat too, so a reply has the context.
+- Who answers on a channel: Inbox > Chat settings > each Facebook / Instagram / website / e-mail card has "Who answers here":
+  Sales assistant (default) or Doctor booking assistant (<name>) - shown once the business has an active doctor, with the
+  bot's WhatsApp and whether it is linked. Setting: inbox_channels.settings.agent = 'clinic'; agentReply then runs
+  clinicReply on that channel. Owner only (erpInboxChannelSave); a WhatsApp number keeps getting its job under WhatsApp numbers.
+- Facebook / Instagram: the connect flow was already per business (Settings > Connections > Connect with Facebook ->
+  Use for Messenger / Use for Instagram). Added: (a) "Use for Instagram" subscribes the Instagram's Facebook page and, once,
+  makes the Meta app listen to the "instagram" object at the same ?meta=hook (app token, verify word META_HOOK_VERIFY -
+  deps.meta.hookVerify in index.ts); before this Instagram DMs could not arrive at all (the app listened to "page" only).
+  (b) guard droppedPages(): a new login by the same Facebook person that leaves out a page another business's Inbox uses
+  writes a plain warning (meta_warn) on the Facebook card; the card also says "keep every page ticked". (c) If the login did
+  not allow instagram_manage_messages the Instagram row says so instead of a Use button.
+- Dev check 29 Nov (Oliareen demo, 1440 + 390, no page errors, no sideways scroll): a demo website-chat channel "Website chat
+  (olinbox demo)" -> Who answers here -> Doctor booking assistant (নুসরাত), "Its WhatsApp: none yet" (the demo has no bot
+  number); a wrong value is refused. Dev has no Meta app (Facebook card shows "provider has not added the Meta app"), so the
+  Facebook / Instagram part is checked by the tests only. Shots: session 5f3a9587 scratchpad dev/.
+- Tests: new olinbox_test (26); clinic_test's two "no conversation for the doctor / team" checks became "their chat shows in
+  the Inbox, no patient made, no AI reply waiting" (+1 check for the patient told by phone).
+- LIVE #98 29 Nov 2026 (owner yes): function file-by-file on live #96/#97 files (clinic.js base 7ab0e028), page = #97 source + these hunks, sw cz-shell-v4-native-olinbox1, costareen-erp + office-erp. No migration, no Evolution/Meta call by the release.
+- NOT done / needs the owner: link the bot's SIM on Doctor desk > Bot (until then live has no bot chats at all); log in with
+  Facebook from Oliareen's ERP and tick Oliareen + Costareen 3D + 3D Owala together (live Costareen's login of 7 Nov reaches
+  only Costareen 3D and 3D Owala and granted no Instagram permission); the provider must add instagram_basic +
+  instagram_manage_messages to the Meta app's Facebook Login for Business configuration (dashboard click, the owner's);
+  Instagram messages from people outside the app's roles need Meta's App Review for instagram_manage_messages. Messenger
+  answers after 24 h need the templates (unchanged).
+
+- 29 Nov 2026 navfix-1: the Content desk menu item stayed hidden when the page opened straight on a later block's screen (Doctor desk after a reload) - a MutationObserver + 90 s poll now shows it whenever the business has its desk (never hides, never moves the screen). Found on the owner's account (Oliareen). Live release waits for the owner's yes (kit scratchpad navfix, page = #95 + this fix).
+
+## benstock-1 / benstock-2 (29 Nov 2026, dev) - Benndar Express stock by office; goods sent to our shops
+
+Owner: "what do we have in Bangladesh and what abroad, office by office; goods counted when packed and once more when
+the bag is opened; a shop's goods leave here in one click and are entered in the shop." Built with impeccable (shape ->
+build -> finish review, 8 fixes applied).
+- Migration 195: ship_places (offices; Korea office + Dhaka office 1-3 made on first use, renamed in Stock > নাম বদলান),
+  ship_goods (one product of one owner: our shop / Benndar itself / another person with phone), ship_moves (every change,
+  signed qty, nothing deleted). ship_items + goods_id / from_place_id / owner_kind; ships + stock_place_id / stocked_at.
+- handlers/shipstock.js: erpShipStock, erpShipGoods, erpShipPlaceSave (manager), erpShipStockIn, erpShipStockMove,
+  erpShipStockFix (manager, reason), erpShipStockArrive. shipments.js hooks: packing a line from an office's stock
+  (goodsId + fromPlace, checked against what is left), sealing takes those lines out of the office, finishing the count
+  with an office (placeId) puts what was FOUND into that office. Old counted shipments can be put in later (once).
+- Migration 196 + handlers/shipshop.js: erpShipToShop (BX-0001 per send, goods leave the office at once), erpShipSends,
+  erpShipShopIncoming / erpShipShopReceive in the shop's own ERP: a card on Stock entry, pick our SKU per line (guessed
+  from last time / same name), count, receive = the normal receive (cost from the cost book, no supplier bill). The
+  shop's count is written back: Benndar shows "পেয়েছে ১১/১২".
+- Page: স্টক tab (Korea / Bangladesh totals, office + owner filters, table on PC / cards on phone, product page with
+  history, অন্য অফিসে পাঠান, গুনে ঠিক করুন), মাল তুলুন, অফিস, দোকানে পাঠান; packing card "অফিসের স্টক থেকে নিন" and
+  owner chips (replaces the free-text "কার জন্য"); counting card "গোনা মাল কোন অফিসে রাখবেন".
+- Tests: shipstock_test 31, shipshop_test 13; shipments / shipnotify / shipportal / shipteam / apps / wanumbers green.
+- NOT done: stage 3 (other people's goods: QR handover + income) - next; freight / customs of a shipment are not yet
+  added to the shop's landed cost; live release waits for the owner's yes.
+
+## benstock-3 (29 Nov 2026, dev) - other people's goods: parcel QR, hand-over, income; review fixes for stages 2-3
+
+Owner: "other people's goods carry a QR; scanning shows the owner took it, and what that shipment earned is counted on
+our desk."
+- Migration 197 + handlers/shipparcel.js: a parcel PC-0001 = one owner's goods waiting in one office, made by itself
+  when such goods come in (arrival count, মাল তুলুন, moved from another office). erpShipParcels (waiting with live
+  contents + recent + this month's income), erpShipParcel, erpShipParcelFee, erpShipParcelHand (goods leave stock as
+  'owner' moves; what we got is the income; part payment shows "বাকি"). erpShipFind opens PC- codes (QR). erpShip returns
+  income per shipment (got / owed / handed / still waiting), shown as "এই চালানের আয়" under the shipment's details.
+- Page: card "মালিককে দেওয়া বাকি" + "এ মাসের আয়" on the stock screen; parcel page with QR, call / WhatsApp, QR tag
+  print, fee (৳ / ₩ / $) and "টাকা নিলাম · মালিক নিয়ে গেছেন". Money inputs take Bangla digits and commas; anything else
+  is refused (no silent "paid in full").
+- impeccable review fixes (stages 2-3): no double send; after a send the next shop starts at 0; only Bangladesh
+  offices send to a shop (server refuses Korea); shop-side card keeps the first tap (no redraw on blur), says why
+  Receive is off, refuses counting more than was sent (server too), labels on phone, 44px fields, Bangla text when the
+  page is Bangla.
+- Tests: shipparcel_test 14, shipshop_test 13 (Korea refused), shipstock 31, shipments 54.
+- NOT done: the income is not yet posted into a money account / P&L of the Benndar business (it is counted on the
+  desk only); freight + customs not yet in the shop's landed cost; WhatsApp message to the owner when his parcel
+  arrives; live waits for the owner's yes.

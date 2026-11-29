@@ -51,7 +51,8 @@ export async function erpMetaConnect(ctx) {
   const mark = (kind, id) => used.includes(kind + ':' + id);
   return { configured: !!(c.id && c.secret && c.redirect), connected: !!token, name: str(await getConfig(ctx, 'meta_name', '')), since: str(await getConfig(ctx, 'meta_since', '')),
     expires: str(await getConfig(ctx, 'meta_expires', '')), granted: str(await getConfig(ctx, 'meta_granted', '')).split(',').filter(Boolean), asked: META_SCOPES,
-    error: str(await getConfig(ctx, 'meta_error', '')),
+    error: str(await getConfig(ctx, 'meta_error', '')), warn: str(await getConfig(ctx, 'meta_warn', '')),
+    igAllowed: str(await getConfig(ctx, 'meta_granted', '')).split(',').includes('instagram_manage_messages'),
     pages: (assets.pages || []).map((p) => ({ ...p, used: mark('messenger', p.id), igUsed: p.ig ? mark('instagram', p.ig.id) : false })),
     wabas: (assets.wabas || []).map((w) => ({ ...w, phones: (w.phones || []).map((n) => ({ ...n, used: mark('wa_cloud', n.id) })) })),
     adAccounts: assets.adAccounts || [] };
@@ -90,12 +91,30 @@ export async function metaCallback(deps, query, withBusiness) {
       await setConfig(ctx, 'meta_since', formatDate(new Date(), 'd MMM yyyy'));
       await setConfig(ctx, 'meta_expires', t2.expires_in ? formatDate(new Date(Date.now() + Number(t2.expires_in) * 1000), 'd MMM yyyy') : 'does not expire');
       await setConfig(ctx, 'meta_error', '');
-      await discover(ctx, token);
+      const assets = await discover(ctx, token);
+      await setConfig(ctx, 'meta_warn', await droppedPages(sql, biz, str(await getConfig(ctx, 'meta_name', '')), assets));
     });
     return back('ok');
   } catch (e) {
     return back('failed', (e && e.message) || e);
   }
+}
+
+/** olinbox-1: one Facebook person, one Meta app - each new login REPLACES the pages that person gave the app. A page
+ *  left unticked on Facebook's screen goes quiet in every business that uses it (Costareen's page when logging in for
+ *  Oliareen). This finds the pages another business's Inbox uses, logged in by the same person, that this login left
+ *  out, and says so plainly (server pool: it reads across businesses, writes nothing there). */
+export async function droppedPages(sql, biz, who, assets) {
+  if (!who) return '';
+  const have = new Set();
+  for (const p of (assets && assets.pages) || []) { have.add(str(p.id)); if (p.ig) have.add(str(p.ig.id)); }
+  const rows = await sql`select ch.kind, ch.name, ch.external_id, b.name as biz from inbox_channels ch join businesses b on b.id = ch.business_id
+    join business_config c on c.business_id = ch.business_id and c.key = 'meta_name'
+    where ch.business_id <> ${biz} and ch.kind in ('messenger', 'instagram') and ch.status <> 'removed' and c.value = ${who}`;
+  const lost = rows.filter((r) => !have.has(str(r.external_id)));
+  if (!lost.length) return '';
+  return 'This login left out ' + lost.map((r) => str(r.name) + ' (' + str(r.biz) + ')').join(', ') +
+    '. Facebook gives the app only the pages ticked on its screen, so those chats can stop coming in. Press "Log in again" and keep every page ticked.';
 }
 
 /** What the login reaches: pages (+ Instagram), WhatsApp numbers, ad accounts. Page keys are kept as secrets, never shown. */
@@ -185,8 +204,32 @@ export async function erpMetaUse(ctx, payload) {
   if (c.secret) await chSecretSet(ctx, ch, 'APP_SECRET', c.secret);
   const done = {};
   if (kind === 'messenger') done.subscribe = await metaSubscribe(ctx, ch);
+  if (kind === 'instagram') done.subscribe = await igListen(ctx, ch, assets, key);
   if (kind === 'wa_cloud') done.subscribe = await gpost(ctx.deps, '/' + encodeURIComponent(settings.waba_id) + '/subscribed_apps', token);
   return { ...(await erpMetaConnect(ctx)), channel: ch.id, done };
+}
+
+/** olinbox-1: Instagram direct messages reach the ERP only when (1) its Facebook page is subscribed to the app and
+ *  (2) the app listens to the "instagram" object at the same webhook. Both are asked once, on the owner's own press
+ *  of "Use for Instagram" (never on a timer - see the Meta guard rule). */
+async function igListen(ctx, ch, assets, pageKey) {
+  const c = cfg(ctx.deps), deps = ctx.deps;
+  const pg = (assets.pages || []).find((x) => x.ig && x.ig.id === ch.external_id);
+  if (pg) {
+    const r = await gpost(deps, '/' + encodeURIComponent(pg.id) + '/subscribed_apps?subscribed_fields=' + encodeURIComponent('messages,messaging_postbacks,message_echoes,feed'), pageKey);
+    if (!r.ok) return r;
+  }
+  const verify = str(deps.meta && deps.meta.hookVerify), hook = c.redirect.replace(/meta=back.*$/, 'meta=hook');
+  if (!c.id || !c.secret || !verify || !/meta=hook$/.test(hook)) return { ok: false, error: 'the app webhook is not set up on this system (META_HOOK_VERIFY)' };
+  if (str(await getConfig(ctx, 'meta_ig_listen', '')) === hook) return { ok: true };
+  const appToken = c.id + '|' + c.secret;
+  const f = deps.fetch || fetch;
+  const res = await f(GRAPH + '/' + encodeURIComponent(c.id) + '/subscriptions', { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({ object: 'instagram', callback_url: hook, fields: 'messages,messaging_postbacks,comments', verify_token: verify, include_values: 'true', access_token: appToken }).toString() });
+  let j = {}; try { j = JSON.parse(await res.text()); } catch (_) { j = {}; }
+  const ok = res.status >= 200 && res.status < 300 && !j.error;
+  if (ok) await setConfig(ctx, 'meta_ig_listen', hook);
+  return { ok, error: ok ? '' : str((j.error && j.error.message) || res.status) };
 }
 
 export async function erpMetaDisconnect(ctx) {

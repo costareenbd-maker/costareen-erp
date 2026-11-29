@@ -150,6 +150,22 @@ async function writeMsg(ctx, conv, m) {
 // number (purpose 'collect' - the manager's) sends only what a person presses Send for; anything automatic (the AI,
 // updates, reviews, timers, broadcasts) goes from the chat number (Alvi's) to the same person instead.
 export function isChatCh(ch) { return !/^wa_/.test(str(ch && ch.kind)) || str(((ch && ch.settings) || {}).purpose || 'chat') === 'chat'; }
+// olinbox-1 (owner 29 Nov 2026: "every chat on the bot's number must show in the Inbox"): a WhatsApp on the Doctor
+// desk's number that the booking bot handles itself - a doctor's yes / no, a team order, the bot's own messages to
+// them and to patients by phone - is kept in the Inbox as well. Nothing else changes: the AI never answers these here
+// (doctorInbound still takes them first), and a message already kept (same WhatsApp id) is not kept twice.
+export async function keepSide(ctx, ch, m) {
+  m = m || {};
+  const peer = str(m.peer).replace(/@s\.whatsapp\.net$/, '');
+  const text = str(m.text);
+  if (!ch || !peer || !text) return null;
+  if (m.externalId && (await ctx.tx`select 1 from inbox_messages where business_id = ${ctx.biz} and external_id = ${str(m.externalId)} limit 1`).length) return null;
+  const contact = await upsertContact(ctx, ch, { from: peer, name: str(m.name) });
+  const conv = await upsertConv(ctx, ch, contact);
+  await writeMsg(ctx, conv, { direction: m.direction === 'out' ? 'out' : 'in', author: m.direction === 'out' ? 'ai' : 'customer', kind: 'text', text: text.slice(0, 4000),
+    externalId: m.externalId ? str(m.externalId) : null, userName: m.direction === 'out' ? 'Doctor desk bot' : null });
+  return conv.id;
+}
 export async function aiWaChannel(ctx) {
   const rows = await ctx.tx`select * from inbox_channels where business_id = ${ctx.biz} and kind in ('wa_evo', 'wa_cloud') and status = 'live' order by created_at desc, id`;
   return rows.find((c) => isChatCh(c)) || null;
@@ -158,7 +174,8 @@ const byPerson = (ctx, who) => who && who.author === 'team' && !(ctx.s && ctx.s.
 
 /** Send something to the customer and write it down (an AI message, a team reply, an update). */
 export async function deliver(ctx, ch, conv, contact, msg, who) {
-  if (!isChatCh(ch) && !byPerson(ctx, who)) {
+  // clinic-1: the Doctor desk's number answers its own patients itself (it is not the manager's quiet number)
+  if (!isChatCh(ch) && str(((ch && ch.settings) || {}).purpose) !== 'clinic' && !byPerson(ctx, who)) {
     if (msg.kind === 'seen' || msg.kind === 'typing') return { ok: true };
     const ai = await aiWaChannel(ctx);
     if (!ai || ai.id === ch.id || !contact) {
@@ -250,10 +267,23 @@ async function keepAd(ctx, conv, ad) {
 export async function ingest(ctx, ch, ev) {
   if (ev.type === 'comment') return handleComment(ctx, ch, ev);
   if (!ev.from) return {};
+  // clinic-1: a doctor answering the booking assistant (yes / no) on the clinic number - never a patient chat
+  // olinbox-1: the message is kept in the Inbox first (so the bot's answer comes after it); not handled = undone
+  if (!ev.echo && /^wa_/.test(ch.kind) && purposeOf(ch) === 'clinic') {
+    const NOT = new Error('not the doctor desk');
+    try {
+      await ctx.tx.savepoint(async () => {
+        try { await ctx.tx.savepoint(async () => keepSide(ctx, ch, { peer: ev.from, direction: 'in', externalId: ev.id, name: ev.group ? 'Doctors\u2019 group' : ev.name,
+          text: (ev.group && ev.name ? ev.name + ': ' : '') + (str(ev.text) || (ev.media ? '(' + (ev.media.kind || 'file') + ')' : '')) })); } catch (e) { console.error('keepSide', e && e.message); }
+        if (!(await (await import('./clinic.js')).doctorInbound(ctx, ch, ev))) throw NOT;
+      });
+      return { doctor: true };
+    } catch (e) { if (e !== NOT) console.error('doctorInbound', e && e.message); }
+  }
   // cgroup-1: a WhatsApp group: only our customer groups, on Faujia's number; our team's own messages pause the AI
   if (ev.group) {
     if (ev.echo) { /* our own message in a group: kept as it came back below */ }
-    else {
+    else if (purposeOf(ch) !== 'clinic') {
       try { const g = await ctx.tx.savepoint(async () => (await import('./cgroups.js')).groupInbound(ctx, ch, ev)); if (g) return g; } catch (e) { console.error('groupInbound', e && e.message); return {}; }
     }
   }
@@ -316,7 +346,7 @@ export async function ingest(ctx, ch, ev) {
   // hold-1: "confirm" / "ok" while one of this customer's orders waits for their OK (any WhatsApp number)
   try { await ctx.tx.savepoint(async () => (await import('./holds.js')).holdReply(ctx, ch, contact, conv, text)); } catch (e) { console.error('holdReply', e && e.message); }
   // multi-wa-1: a number kept for sending or collecting data keeps what comes in, answers nobody, alerts nobody
-  if (purposeOf(ch) !== 'chat') return { conversationId: conv.id };
+  if (purposeOf(ch) !== 'chat' && purposeOf(ch) !== 'clinic') return { conversationId: conv.id };
   // review-1: a star tap / "5" after the review card rates the shop; the thanks goes out, the AI does not answer it
   try { if (await ctx.tx.savepoint(async () => (await import('./reviews.js')).chatStars(ctx, ch, contact, conv, text, ev.payload))) return { conversationId: conv.id }; } catch (e) { console.error('chatStars', e && e.message); }
   const answerable = (ch.status === 'live' || conv.is_test) && conv.mode === 'ai' && await aiAllowed(ctx, ch);
@@ -923,6 +953,9 @@ export async function agentReply(ctx, conv, opts) {
   const test = !!opts.test;
   const ch = opts.channel || await chOf(ctx, conv.channel_id);
   const contact = opts.contact || await contactOf(ctx, conv.contact_id);
+  // clinic-1: the Doctor desk's own number is answered by the booking assistant, not the sales agent
+  // olinbox-1: any channel (a Facebook page, Instagram, a website chat) the owner gave to the Doctor desk's assistant
+  if (purposeOf(ch) === 'clinic' || chSetting(ch, 'agent', '') === 'clinic') return (await import('./clinic.js')).clinicReply(ctx, conv, ch, contact, opts);
   const p = await profile(ctx, test);
   // sales-2: what the ERP already knows (the business's own details on invoices) fills what the Agent Desk left empty
   try { const q = await qProf(ctx); for (const k of ['phone', 'address']) if (!str(p[k]) && str(q[k])) p[k] = str(q[k]); if (str(q.website)) p.website = str(q.website); if (str(q.email)) p.email = str(q.email); } catch (_) { /* fine */ }
