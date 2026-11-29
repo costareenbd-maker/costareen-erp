@@ -5768,3 +5768,16 @@ our desk."
   closer card with a long scene-4 line covers the "অলিয়ারিন ফলো করুন" CTA and repeats the line as a caption (seen in the test
   video at 0:27); the every-minute studio queue renders with concurrency 3 and does not take the OpenMontage render lock (it
   only waits for bizvideo.py) - the test render was run by hand under the rules. Raj NOT told yet (separate owner yes).
+- 29 Nov 2026 after #99 (PC engine only, no ERP live file changed):
+  - renderlock-1 (G:/bendar-brand/bizdesk/studio/studio_run.py, backup studio_run.py.bak-renderlock1): every Studio render
+    (one-shot, step-by-step, manual join) now waits while G:/OpenMontage/projects/.render.lock is younger than 40 min, writes
+    'Studio <project> <KST>', renders, removes its own lock in finally (gives up after 2 h with a Bangla note); Remotion
+    concurrency is forced to 2 (was setdefault 3). Checked: with the Costareen desk's lock held it waited and left the lock
+    alone; take/release on a scratch lock; the live job 4 then ran through the every-minute queue: lock taken 23:16, released
+    23:20.
+  - endcard-1 (tools/studio-engine/studio_manual.py = PC copy, backup studio_manual.py.bak-endcard1): the closer card grows with
+    its text from a fixed top and covered the follow CTA; now a last line <= 34 characters is typed in the card with its caption
+    hidden (said once), a longer line keeps its caption and the card gets a short question of its own (Claude, <= 34
+    characters, safe fallback). Re-render of the TEST project (job 4, content_videos 102, no draft, not posted): card 2 lines,
+    "অলিয়ারিন ফলো করুন" fully visible. Frames .impeccable/mocks/studio-manual-2026-11-29/endcard-before.jpg / endcard-after.jpg /
+    endcard-after-last.jpg. The shared biz-house template (Composition.tsx) is unchanged: other desks keep their own closers.

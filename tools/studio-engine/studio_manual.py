@@ -400,6 +400,29 @@ def light_pass(R, brand, biz):
     return did
 
 
+QMAX = 34   # endcard-1: characters that fit the closer card in <= 3 lines above the follow CTA (card top 380, CTA 900)
+CLOSER_Q_SYSTEM = ('You write the closing question typed in a comment box at the end of a short Bangla reel for %(brand)s (skincare). '
+                   'Given the last voice line, write ONE short, warm Bangla question that invites a comment about their own '
+                   'experience on the same topic. At most %(qmax)d characters including spaces, no emoji, no hashtags, no English, '
+                   'no product claims. JSON only: {"q": "..."}')
+
+
+def closer_question(R, brand, line):
+    """endcard-1: (text for the closer card, True if it is NOT the voice line itself). A short line is used as it is."""
+    line = (line or '').strip()
+    if len(line) <= QMAX:
+        return line, False
+    q = ''
+    try:
+        a = R.bv.ai(brand, CLOSER_Q_SYSTEM % {'brand': brand.title(), 'qmax': QMAX}, json.dumps({'last_line': line}, ensure_ascii=False))
+        q = str((a or {}).get('q') or '').strip()
+    except Exception:
+        q = ''
+    if not q or len(q) > QMAX or re.search(r'[A-Za-z]', q):
+        q = 'আপনার ত্বকের যত্ন কেমন চলছে?'   # safe house question (fits the card)
+    return q, True
+
+
 # ------------------------------------------------------------------ the complete video (heavy lane, a 'render' job with detail.manual)
 def make_video(R, brand, biz, job, ver, lane, locked):
     pjid = int(job['project_id'])
@@ -436,7 +459,7 @@ def make_video(R, brand, biz, job, ver, lane, locked):
     om = R.bv.OM / 'projects' / pid   # a retried job: start the render project clean
     if om.exists():
         shutil.rmtree(om, ignore_errors=True)
-    clips, lines, scenes = [], [], []
+    clips, lines, scenes, lines_caption_off = [], [], [], set()
     for i, gid in enumerate(ids):
         mp4 = local_file(R, brand, pjid, gid, 'mp4')
         cid = 'clip%d' % (i + 1)
@@ -448,7 +471,13 @@ def make_video(R, brand, biz, job, ver, lane, locked):
         lines.append({'id': lid, 'text': line, 'say': says.get(line, line), 'pause': 0.5})
         sc = {'type': 'footage', 'line': lid, 'clip': {'src': cid}, 'scrim': {'top': 0.4, 'bottom': 0.45}}
         if i == SCENES - 1:   # the last clip carries the follow closer (owner's rule)
-            closer = {'type': 'closer', 'clip': {'src': cid, 'in': 4.0 if long_ else 0.2}, 'question': line[:60], 'typeAt': 0.2, 'typeDur': 2.5,
+            # endcard-1 (29 Nov 2026): the card sits at a fixed top and grows with its text - a long line pushed it over the
+            # follow CTA, and the same line also showed as the caption. Now a short line is typed in the card with its caption
+            # hidden (said once); a long line keeps its caption and the card gets a short question of its own (<= QMAX).
+            q, own = closer_question(R, brand, line)
+            if not own:
+                lines_caption_off.add(lid)
+            closer = {'type': 'closer', 'clip': {'src': cid, 'in': 4.0 if long_ else 0.2}, 'question': q, 'typeAt': 0.2, 'typeDur': 2.0 if len(q) < 24 else 2.5,
                       'cta': 'অলিয়ারিন ফলো করুন', 'icons': ['মন্তব্য', 'সেভ', 'শেয়ার']}
             if long_:
                 scenes.append(sc)
@@ -461,6 +490,9 @@ def make_video(R, brand, biz, job, ver, lane, locked):
         if long_:   # the house template cuts at most 8 s of a clip per scene: the second half of a long line shows the clip's end
             scenes.append({'type': 'footage', 'start': lid + '@0.5', 'clip': {'src': cid, 'in': 4.0}, 'scrim': {'top': 0.4, 'bottom': 0.45}})
     lines[-1]['pause'] = 1.0
+    for ln in lines:   # endcard-1: the closer card already shows this line
+        if ln['id'] in lines_caption_off:
+            ln['caption'] = False
     title = str(proj.get('title') or 'ভিডিও')
     props = {'title': title, 'lang': 'bn', 'caption_size': round(1.0 * scale, 2),
              'brief': {'hook': lines[0]['text'], 'core_message': ' '.join(texts)[:300], 'cta': 'follow the page', 'duration': 36},
