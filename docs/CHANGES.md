@@ -5667,3 +5667,26 @@ no number linked yet. Not seen live yet: a real patient chat, the doctor's yes/n
   answers after 24 h need the templates (unchanged).
 
 - 29 Nov 2026 navfix-1: the Content desk menu item stayed hidden when the page opened straight on a later block's screen (Doctor desk after a reload) - a MutationObserver + 90 s poll now shows it whenever the business has its desk (never hides, never moves the screen). Found on the owner's account (Oliareen). Live release waits for the owner's yes (kit scratchpad navfix, page = #95 + this fix).
+
+## benstock-1 / benstock-2 (29 Nov 2026, dev) - Benndar Express stock by office; goods sent to our shops
+
+Owner: "what do we have in Bangladesh and what abroad, office by office; goods counted when packed and once more when
+the bag is opened; a shop's goods leave here in one click and are entered in the shop." Built with impeccable (shape ->
+build -> finish review, 8 fixes applied).
+- Migration 195: ship_places (offices; Korea office + Dhaka office 1-3 made on first use, renamed in Stock > নাম বদলান),
+  ship_goods (one product of one owner: our shop / Benndar itself / another person with phone), ship_moves (every change,
+  signed qty, nothing deleted). ship_items + goods_id / from_place_id / owner_kind; ships + stock_place_id / stocked_at.
+- handlers/shipstock.js: erpShipStock, erpShipGoods, erpShipPlaceSave (manager), erpShipStockIn, erpShipStockMove,
+  erpShipStockFix (manager, reason), erpShipStockArrive. shipments.js hooks: packing a line from an office's stock
+  (goodsId + fromPlace, checked against what is left), sealing takes those lines out of the office, finishing the count
+  with an office (placeId) puts what was FOUND into that office. Old counted shipments can be put in later (once).
+- Migration 196 + handlers/shipshop.js: erpShipToShop (BX-0001 per send, goods leave the office at once), erpShipSends,
+  erpShipShopIncoming / erpShipShopReceive in the shop's own ERP: a card on Stock entry, pick our SKU per line (guessed
+  from last time / same name), count, receive = the normal receive (cost from the cost book, no supplier bill). The
+  shop's count is written back: Benndar shows "পেয়েছে ১১/১২".
+- Page: স্টক tab (Korea / Bangladesh totals, office + owner filters, table on PC / cards on phone, product page with
+  history, অন্য অফিসে পাঠান, গুনে ঠিক করুন), মাল তুলুন, অফিস, দোকানে পাঠান; packing card "অফিসের স্টক থেকে নিন" and
+  owner chips (replaces the free-text "কার জন্য"); counting card "গোনা মাল কোন অফিসে রাখবেন".
+- Tests: shipstock_test 31, shipshop_test 13; shipments / shipnotify / shipportal / shipteam / apps / wanumbers green.
+- NOT done: stage 3 (other people's goods: QR handover + income) - next; freight / customs of a shipment are not yet
+  added to the shop's landed cost; live release waits for the owner's yes.
