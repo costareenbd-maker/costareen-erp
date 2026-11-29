@@ -5745,3 +5745,26 @@ our desk."
   .impeccable/mocks/studio-manual-2026-11-29/manual-1..5.png.
 - NOT done: no Veo picture/clip really made (needs the Flow desk to work manual-requests; nothing drives it yet); no Claude split
   run on dev; no final video rendered; the engine is not installed on the PC; live waits for the owner.
+
+### studiomanual-1 LIVE #99 (29 Nov 2026, owner in chat: "Yes, live after restart") - merge 478b213, tag studiomanual-1
+- Merged wip/studiomanual-1 into main (conflicts: allow.js ERP_READS + handlers/index.js keep both shipparcel and studiomanual;
+  CHANGES both entries). Suites green: studiomanual 63, studio 36, studiosteps 55, studioref 60, studiojson 27, contentdesk 116,
+  apps 51, shipparcel 14, shareholder 43; page syntax 0 errors. Dev = main (Mac devsync 22:35 KST).
+- LIVE: migration 193 on postgres + both *_native (dumps first); function FILE-BY-FILE: allow.js handlers/{security,index,apps,studio}.js
+  = live #98 files + ONLY the studiomanual-1 lines, new handlers/studiomanual.js; page = #98 live source + the studiomanual-1
+  block, sw cz-shell-v4-native-studiomanual1 on costareen-erp + office-erp. No app-flag row: 'studiomanual' is a labs "Only me"
+  app, open by itself for businesses whose owner is the platform admin (Oliareen) and their act managers (Raj); a flag row
+  would open it for every company.
+- PC engine installed (tools/studio-engine/install.py --apply): studio_manual.py beside studio_run.py, 2 hooks (backup
+  studio_run.py.bak-studiomanual1), G:/oliareen-brand/raj-manual/README.md + INDEX.md, G:/ai-flow-inbox/oliareen/manual-requests/README.md.
+- Live end-to-end check (Oliareen, owner, project 3 "TEST – manual studio"): 4 scenes by hand -> 4 real ChatGPT pictures from the
+  scene texts (one failed once with HTTP 520 from the upload, the redo worked) -> 4 frames placed -> 4 "ছবি নড়বে" clips ->
+  join render (under G:/OpenMontage/projects/.render.lock, Remotion concurrency 2, PC commit max 51%): PASS 29.3 s,
+  -14.1 LUFS, 6 scenes; uploaded as Studio version 1 (content_videos 100, no draft = not posted). Files mirrored to
+  G:/oliareen-brand/raj-manual/2026-11-29-p3-TEST-manual-studio/.
+- NOT working / NOT done: Gemini shows as available on live (the business has a key) but that key has 0 image quota - a Gemini
+  picture fails once and then the source is off till 00:05 Dhaka; Veo only writes request files to
+  G:/ai-flow-inbox/oliareen/manual-requests - no Flow worker reads them yet, so Veo pictures/clips stay waiting; the join's
+  closer card with a long scene-4 line covers the "অলিয়ারিন ফলো করুন" CTA and repeats the line as a caption (seen in the test
+  video at 0:27); the every-minute studio queue renders with concurrency 3 and does not take the OpenMontage render lock (it
+  only waits for bizvideo.py) - the test render was run by hand under the rules. Raj NOT told yet (separate owner yes).
