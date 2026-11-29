@@ -163,7 +163,7 @@ export async function erpStudioAsk(ctx, payload) {
   if (p.projectId) {
     pr = await project(ctx, p.projectId);
     if (pr.user_id !== ctx.s.userId) throw new Error('অন্য কারো ভিডিওতে মতামত দেওয়া যায় না। নিজের নামে নতুন ভিডিও বানান।');
-    if (str(pr.mode) === 'steps') throw new Error(STEP_FB);   // studiosteps-1
+    if (str(pr.mode) === 'steps' || str(pr.mode) === 'manual') throw new Error(STEP_FB);   // studiosteps-1 (studiomanual-1: a manual project too)
     const open = await ctx.tx`select 1 from content_studio_jobs where project_id = ${pr.id} and state in ('queued', 'running')`;
     if (open.length) throw new Error('এই ভিডিওর আগের কাজটা এখনো চলছে। শেষ হলে মতামত দিন।');
     if (!pr.version) throw new Error('প্রথম ভিডিওটা এখনো তৈরি হয়নি।');
@@ -211,7 +211,7 @@ export async function erpStudioFinish(ctx, payload) {
   }
   if (action === 'improve') {
     if (pr.user_id !== ctx.s.userId) throw new Error('অন্য কারো ভিডিও আরো ভালো করতে নিজের নামে নতুন ভিডিও বানান।');
-    if (str(pr.mode) === 'steps') throw new Error(STEP_FB);   // studiosteps-1
+    if (str(pr.mode) === 'steps' || str(pr.mode) === 'manual') throw new Error(STEP_FB);   // studiosteps-1 (studiomanual-1: a manual project too)
     const open = await ctx.tx`select 1 from content_studio_jobs where project_id = ${pr.id} and state in ('queued', 'running')`;
     if (open.length) throw new Error('এই ভিডিওর আগের কাজটা এখনো চলছে।');
     const last = (await ctx.tx`select max(created_at) last from content_studio_jobs where business_id = ${ctx.biz} and user_id = ${ctx.s.userId}`)[0].last;

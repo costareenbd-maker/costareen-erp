@@ -72058,5 +72058,351 @@ html[data-theme="dark"] .dkx-in,html[data-theme="dark"] .dkx-ta{background:#1213
   });
 })();
 </script>
+<!-- studiomanual-1 (owner 29 Nov 2026, for Oliareen's marketer Raj; handlers/studiomanual.js, migration 193): the Studio gets two
+     modes, "অটোমেটিক" (everything that was there, unchanged) and "ম্যানুয়াল" (new). Manual, in the owner's order:
+     1 গল্প (his story / his 4 scenes, his words first; AI may split it into 4 or rewrite one scene), 2 ছবি (one picture per
+     scene FROM its text; he picks ChatGPT / Gemini / Veo, each with what is left today, "আজকের লিমিট শেষ" = disabled; save to
+     the library, "পরের ধাপে ব্যবহার করুন" + frame 1-4), 3 ভিডিও (4 clips, each running into the next), 4 সম্পূর্ণ ভিডিও (the 4
+     clips joined by the render pipeline). Redo one part: only it and what depends on it. Behind the 'studiomanual' app flag.
+     Wraps window.cdStudio.html after studiosteps-1; reads the Studio block's helpers via cdStudio._ . -->
+<style>
+.sm-mode{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 14px}
+.sm-mode button{min-height:52px;border-radius:16px;border:1.5px solid var(--rule2);background:var(--card);color:var(--ink);font:inherit;font-size:16px;font-weight:700;cursor:pointer}
+.sm-mode button[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--card)}
+.sm-list{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+.sm-li{display:flex;align-items:center;gap:10px;width:100%;min-height:56px;padding:10px 14px;border-radius:14px;border:1px solid var(--rule2);background:var(--card);color:var(--ink);font:inherit;font-size:15px;text-align:left;cursor:pointer}
+.sm-li b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sm-li span{font-size:13px;color:var(--ink2)}
+.sm-sc{background:var(--pan);border-radius:16px;padding:12px;margin-bottom:10px}
+.sm-sc .h{display:flex;align-items:center;gap:8px;font-weight:700;font-size:15px;margin-bottom:6px}
+.sm-sc .h span{flex:1}
+.sm-sc .h em{font-style:normal;font-weight:600;font-size:12.5px;color:var(--ink2)}
+.sm-sc textarea{width:100%;min-height:84px;font:inherit;font-size:15.5px;line-height:1.55;border:1px solid var(--rule2);border-radius:12px;padding:10px;background:var(--card);color:var(--ink);resize:vertical}
+.sm-row{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+.sm-row>button,.sm-b{min-height:46px;padding:10px 14px;border-radius:12px;border:1.5px solid var(--ink);background:var(--card);color:var(--ink);font:inherit;font-size:14.5px;font-weight:700;cursor:pointer;flex:1}
+.sm-row>button.p,.sm-b.p{background:var(--ink);color:var(--card)}
+.sm-row>button[disabled],.sm-b[disabled]{opacity:.45;cursor:not-allowed}
+.sm-busy{display:flex;align-items:center;gap:10px;color:var(--ink2);font-size:14px;padding:6px 0}
+.sm-busy .ring{width:22px;height:22px;border-radius:50%;border:3px solid var(--rule2);border-top-color:var(--ink);animation:st-spin 1.1s linear infinite;flex:none}
+.sm-err{color:var(--bad,#b42318);font-size:14px;margin:6px 0 0}
+.sm-src{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:6px 0 4px}
+.sm-src.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.sm-src button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:62px;padding:6px 4px;border-radius:14px;border:1.5px solid var(--rule2);background:var(--card);color:var(--ink);font:inherit;cursor:pointer;text-align:center}
+.sm-src button b{font-size:15px}
+.sm-src button span{font-size:12px;line-height:1.3;color:var(--ink2)}
+.sm-src button[aria-pressed="true"]{border-color:var(--ink);background:var(--ink);color:var(--card)}
+.sm-src button[aria-pressed="true"] span{color:var(--card)}
+.sm-src button[disabled]{opacity:1;cursor:not-allowed;background:var(--pan);border-style:dashed}
+.sm-src button[disabled] span{color:var(--bad,#b42318);font-weight:700}
+.sm-frames{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:0 0 12px}
+.sm-fr{position:relative;aspect-ratio:2/3;border-radius:12px;background:var(--pan);border:2px dashed var(--rule2);overflow:hidden;display:grid;place-items:center;color:var(--ink2);font-weight:700}
+.sm-fr img,.sm-fr video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.sm-fr.on{border-style:solid;border-color:var(--ok)}
+.sm-fr i{position:absolute;left:6px;top:6px;min-width:24px;height:24px;border-radius:999px;background:rgba(15,16,20,.7);color:#fff;font:700 12px Inter,system-ui,sans-serif;font-style:normal;display:grid;place-items:center;z-index:1}
+.sm-pics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:10px}
+@media (min-width:760px){.sm-pics{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.sm-pic{background:var(--card);border-radius:14px;overflow:hidden;border:1px solid var(--rule2)}
+.sm-pic .im{position:relative;aspect-ratio:2/3;background:var(--pan3)}
+.sm-pic .im img{width:100%;height:100%;object-fit:cover;display:block}
+.sm-pic .im .tag{position:absolute;left:6px;bottom:6px;padding:3px 8px;border-radius:999px;background:rgba(15,16,20,.7);color:#fff;font-size:12px}
+.sm-pic .im .wait{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:10px;text-align:center;font-size:13px;color:var(--ink2)}
+.sm-pic .im .wait .ring{width:26px;height:26px;border-radius:50%;border:3px solid var(--rule2);border-top-color:var(--ink);animation:st-spin 1.1s linear infinite}
+.sm-pic .im .wait.bad{color:var(--bad,#b42318)}
+.sm-pic .ft{padding:8px}
+.sm-pic .ft .lib{width:100%;min-height:42px;border-radius:10px;border:1px solid var(--rule2);background:var(--card);color:var(--ink);font:inherit;font-size:13.5px;font-weight:600;cursor:pointer}
+.sm-pic .ft .lib[aria-pressed="true"]{background:var(--ok);border-color:var(--ok);color:#fff}
+.sm-pic .ft p{margin:8px 0 4px;font-size:13px;font-weight:700}
+.sm-slots{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+.sm-slots button{min-height:42px;border-radius:10px;border:1.5px solid var(--rule2);background:var(--card);color:var(--ink);font:700 15px Inter,system-ui,sans-serif;cursor:pointer}
+.sm-slots button[aria-pressed="true"]{background:var(--ok);border-color:var(--ok);color:#fff}
+.sm-note{width:100%;min-height:48px;font:inherit;font-size:14.5px;border:1px solid var(--rule2);border-radius:12px;padding:8px 10px;background:var(--card);color:var(--ink);margin-top:6px;resize:vertical}
+.sm-clip{display:flex;gap:10px;background:var(--pan);border-radius:16px;padding:10px;margin-bottom:10px}
+.sm-clip .im{position:relative;width:96px;flex:none;aspect-ratio:9/16;border-radius:12px;overflow:hidden;background:var(--pan3)}
+.sm-clip .im img,.sm-clip .im video{width:100%;height:100%;object-fit:cover;display:block}
+.sm-clip .t{flex:1;min-width:0}
+.sm-clip .t h3{margin:0 0 4px;font-size:15px}
+.sm-clip .t p{margin:0 0 6px;font-size:14px;line-height:1.5;overflow-wrap:anywhere}
+.sm-warn{display:inline-block;background:color-mix(in srgb,#f4b400 22%,var(--card));border-radius:8px;padding:4px 8px;font-size:13px;margin:2px 0 6px}
+.sm-final{display:block;width:100%;max-width:420px;aspect-ratio:9/16;max-height:72vh;margin:0 auto;border-radius:18px;background:#000;object-fit:contain}
+.sm-lib{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:8px}
+.sm-lib button{aspect-ratio:2/3;border-radius:10px;overflow:hidden;border:2px solid transparent;padding:0;background:var(--pan);cursor:pointer}
+.sm-lib img{width:100%;height:100%;object-fit:cover;display:block}
+.sm-help{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;border:1.5px solid var(--rule2);background:var(--card);color:var(--ink2);font:700 14px Inter,system-ui,sans-serif;cursor:pointer;flex:none}
+.sm-tip{background:var(--card);border:1px solid var(--rule2);border-radius:12px;padding:10px 12px;font-size:14px;line-height:1.5;margin:6px 0 8px}
+@media (prefers-reduced-motion:reduce){.sm-busy .ring,.sm-pic .im .wait .ring{animation:none}}
+</style>
+<script>
+(function () {
+  if (!window.cdStudio || !window.cdStudio._) return;
+  try { if (typeof SRV_READS !== 'undefined' && !SRV_READS.test('erpStudioManual')) SRV_READS = new RegExp(SRV_READS.source.replace('^(', '^(erpStudioManual|erpStudioManualSources|erpStudioManualLibrary|')); } catch (e) {}
+  var X = function () { return window.cdStudio._; };
+  var M = { mode: 'auto', pid: null, d: null, view: null, busy: {}, err: '', txt: {}, notes: {}, story: null, src: {}, clipSrc: 'still', clipNote: '', fb: '', ask: {}, askOpen: null, tip: null, lib: null, libFor: null, timer: null, ver: null };
+  try { M.mode = localStorage.getItem('cz-studio-mode') === 'manual' ? 'manual' : 'auto'; } catch (e) {}
+  var bn = function (n) { return String(n).replace(/[0-9]/g, function (d) { return '০১২৩৪৫৬৭৮৯'[d]; }); };
+  var errOf = function (e) { return (e && e.message) || String(e); };
+  var paint = function () { var c = window.cdCore; if (c) c.paint(); };
+  var NAMES = ['গল্প', 'ছবি', 'ভিডিও', 'সম্পূর্ণ ভিডিও'];
+  var SRC_NAME = { chatgpt: 'ChatGPT', gemini: 'Gemini', veo: 'Veo', still: 'ছবি নড়বে', library: 'লাইব্রেরি', him: 'আপনি', claude: 'AI' };
+  function on() { if (typeof ME === 'undefined' || !ME) return false; if (ME.platform) return true; var a = ME.apps || {}; return (a.off || []).indexOf('studiomanual') < 0; }
+  function help(key, text) { return '<button type="button" class="sm-help" data-sm="tip" data-id="' + key + '" aria-label="কীভাবে কাজ করে" aria-expanded="' + (M.tip === key) + '">?</button>' + (M.tip === key ? '</div><div class="sm-tip">' + text : ''); }
+  function modeBar() { return on() ? '<div class="sm-mode" role="group" aria-label="স্টুডিওর ধরন"><button type="button" data-sm="mode" data-id="auto" aria-pressed="' + (M.mode === 'auto') + '">অটোমেটিক</button><button type="button" data-sm="mode" data-id="manual" aria-pressed="' + (M.mode === 'manual') + '">ম্যানুয়াল</button></div>' : ''; }
+
+  // ------------------------------------------------------------ the manual home: new video + my manual videos + library
+  function homeManual() {
+    var S = X().S, list = ((S.home && S.home.projects) || []).filter(function (p) { return p.mode === 'manual' && p.mine; });
+    var h = modeBar() + '<div class="cd-panel ss-card"><div style="display:flex;gap:8px;align-items:center"><h2 style="flex:1;margin:0">ম্যানুয়াল: সব নিজে বানান</h2>' +
+      help('home', 'ধাপে ধাপে: ১) গল্প বা ৪টা সিন লিখুন, ২) প্রতিটা সিনের ছবি বানান (উৎস আপনি বাছবেন), ৩) ছবি থেকে ৪টা ক্লিপ, ৪) সব জোড়া দিয়ে সম্পূর্ণ ভিডিও। যেকোনো একটা অংশ পরে আলাদা করে বদলানো যায়।') + '</div>' +
+      '<input class="sm-note" style="min-height:48px;margin-top:12px" data-sm-in="title" data-noi18n="1" aria-label="ভিডিওর নাম" placeholder="ভিডিওর নাম (যেমন: রুমকির স্ক্রাব)" value="' + esc(M.title || '') + '">' +
+      '<button type="button" class="ss-btn" data-sm="new"' + (M.busy.new ? ' disabled' : '') + '>+ নতুন ম্যানুয়াল ভিডিও</button>' +
+      '<button type="button" class="ss-btn l" data-sm="library">আমার লাইব্রেরি</button></div>';
+    if (M.lib && M.libFor == null) h += libHtml();
+    h += '<div class="cd-panel ss-card"><h2>আমার ম্যানুয়াল ভিডিও</h2>' + (list.length ? '<div class="sm-list">' + list.map(function (p) {
+      return '<button type="button" class="sm-li" data-sm="open" data-id="' + p.id + '"><b data-noi18n="1">' + esc(p.title || 'ভিডিও') + '</b><span>' + (p.version ? 'v' + p.version + ' তৈরি' : 'ধাপ ' + bn(p.step || 1)) + '</span></button>'; }).join('') + '</div>' : '<p class="ss-sub" style="margin:0">এখনো নেই। উপরে "+ নতুন ম্যানুয়াল ভিডিও" চাপুন।</p>') + '</div>';
+    return h;
+  }
+  function libHtml() {
+    var L = M.lib;
+    if (L === 'loading') return '<div class="cd-panel cd-empty">লাইব্রেরি আনা হচ্ছে…</div>';
+    return '<div class="cd-panel ss-card"><h2>আমার লাইব্রেরি</h2>' + (L.pics.length ? (M.libFor != null ? '<p class="ss-sub">যে ছবিটা সিন ' + bn(M.libFor) + '-এ নেবেন, সেটায় চাপুন।</p>' : '') + '<div class="sm-lib">' + L.pics.map(function (p) {
+      return '<button type="button" data-sm="libpick" data-id="' + p.id + '" aria-label="লাইব্রেরির ছবি"><img alt="" src="' + esc(p.url) + '" loading="lazy"></button>'; }).join('') + '</div>' : '<p class="ss-sub">এখনো কিছু রাখা নেই। ছবির নিচে "লাইব্রেরিতে রাখুন" চাপলে এখানে আসবে।</p>') +
+      '<button type="button" class="ss-btn l" data-sm="libclose">বন্ধ করুন</button></div>';
+  }
+
+  // ------------------------------------------------------------ one manual video
+  function load(quiet) {
+    if (!M.pid || M.busy.load) return; M.busy.load = 1; var pid = M.pid;
+    srv('erpStudioManual', [{ id: pid }], function (r) { M.busy.load = 0; M.err = ''; if (M.pid !== pid) return;
+      var had = M.d && M.d.versions.length; M.d = r; if (M.view == null) M.view = r.manual.step || 1;
+      if (M.ver == null || (had != null && r.versions.length > had)) M.ver = r.versions.length ? r.versions[r.versions.length - 1].version : null;
+      paint(); poll(); },
+      function (e) { M.busy.load = 0; if (!quiet) { M.err = errOf(e); toast(esc(M.err), true, 9000); paint(); } });
+  }
+  function working() {
+    var m = M.d && M.d.manual; if (!m) return false;
+    var busy = function (x) { return x && (x.state === 'queued' || x.state === 'making' || x.state === 'waiting'); };
+    return (m.split && busy(m.split)) || m.scenes.some(busy) || m.pics.some(busy) || m.clips.some(busy) || !!m.join.open;
+  }
+  function poll() {
+    if (M.timer) { clearTimeout(M.timer); M.timer = null; }
+    if (working()) M.timer = setTimeout(function () { M.timer = null; var S = X().S; if (typeof VIEW !== 'undefined' && VIEW === 'contentdesk' && window.cdCore && window.cdCore.CD.tab === 'studio' && S.view === 'manual') load(true); }, 8000);
+  }
+  function open(pid) { var S = X().S; S.view = 'manual'; S.pid = Number(pid); M.pid = Number(pid); M.d = null; M.view = null; M.err = ''; M.txt = {}; M.notes = {}; M.story = null; M.askOpen = null; M.lib = null; M.libFor = null; M.ver = null; load(); }
+  function reach(m) { var r = 1; if (m.scenes.some(function (s) { return s.state === 'ready'; })) r = 2; if (m.frames.some(Boolean)) r = 3; if (m.clips.some(Boolean) || (M.d && M.d.versions.length)) r = 4; return r; }
+  function stepper(cur, r) {
+    return '<div class="ss-steps" role="tablist" aria-label="ধাপ">' + NAMES.map(function (nm, i) {
+      var n = i + 1, onn = n === cur, done = n < r && !onn;
+      return '<button type="button" role="tab" class="ss-st' + (onn ? ' on' : done ? ' done' : '') + '" data-sm="go" data-id="' + n + '" aria-selected="' + onn + '"' + (n > r ? ' disabled' : '') + '><i>' + (done ? '✓' : bn(n)) + '</i>' + nm + '</button>'; }).join('') + '</div>';
+  }
+  var busyLine = function (t) { return '<div class="sm-busy"><span class="ring"></span><span>' + t + '</span></div>'; };
+  var isBusy = function (x) { return x && (x.state === 'queued' || x.state === 'making' || x.state === 'waiting'); };
+
+  function step1() {
+    var m = M.d.manual, mine = M.d.mine, sp = m.split;
+    var h = '<div class="cd-panel ss-card"><div style="display:flex;gap:8px;align-items:center"><h2 style="flex:1;margin:0">গল্প</h2>' +
+      help('story', 'নিচের ৪টা ঘরে নিজের ভাষায় ৪টা সিন লিখে "রাখুন" চাপুন। চাইলে উপরের বড় ঘরে পুরো গল্প বা যা চান লিখে "AI দিয়ে ৪ সিনে ভাগ করুন" চাপুন - তারপর প্রতিটা সিন নিজে ঠিক করে নিন।') + '</div>';
+    if (mine) h += '<textarea class="st-ta" style="margin-top:12px" data-sm-in="story" data-noi18n="1" aria-label="পুরো গল্প" placeholder="পুরো গল্প বা কী চান লিখুন… যেমন: রুমকি বেশি স্ক্রাব করে মুখ লাল করে ফেলে, রিনি তাকে নরম যত্ন শেখায়।">' + esc(M.story != null ? M.story : '') + '</textarea>' +
+      (isBusy(sp) ? busyLine('AI গল্পটা ৪টা সিনে ভাগ করছে… (১-২ মিনিট)') : '<button type="button" class="ss-btn l" data-sm="split"' + (M.busy.split ? ' disabled' : '') + '>AI দিয়ে ৪ সিনে ভাগ করুন</button>') +
+      (sp && sp.state === 'failed' ? '<p class="sm-err">' + esc(sp.error || 'ভাগ করা যায়নি, আবার চাপুন।') + '</p>' : '');
+    h += '<div style="height:12px"></div>';
+    m.scenes.forEach(function (s, i) {
+      var k = i + 1, val = M.txt[k] != null ? M.txt[k] : (s.text || ''), busy = isBusy(s), changed = M.txt[k] != null && M.txt[k] !== (s.text || '');
+      h += '<div class="sm-sc"><div class="h"><span>সিন ' + bn(k) + '</span>' + (s.state === 'ready' ? '<em>' + (s.source === 'him' ? 'আপনার লেখা' : 'AI-এর লেখা') + '</em>' : '') + '</div>' +
+        '<textarea data-sm-txt="' + k + '" data-noi18n="1" aria-label="সিন ' + bn(k) + '" placeholder="সিন ' + bn(k) + '-এ কী হবে…"' + (busy || !mine ? ' disabled' : '') + '>' + esc(val) + '</textarea>' +
+        (busy ? busyLine('AI সিনটা লিখছে…') : '') + (s.redoError ? '<p class="sm-err">' + esc(s.redoError) + '</p>' : '');
+      if (mine && !busy) {
+        if (M.askOpen === k) h += '<textarea class="sm-note" data-sm-ask="' + k + '" aria-label="AI কী বদলাবে" placeholder="যেমন: আরো ছোট আর সহজ করুন">' + esc(M.ask[k] || '') + '</textarea>' +
+          '<div class="sm-row"><button type="button" data-sm="askclose">বাদ</button><button type="button" class="p" data-sm="asksend" data-id="' + k + '">AI-কে পাঠান</button></div>';
+        else h += '<div class="sm-row"><button type="button" class="p" data-sm="save" data-id="' + k + '"' + (changed && !M.busy['save' + k] ? '' : ' disabled') + '>রাখুন</button><button type="button" data-sm="ask" data-id="' + k + '"' + (s.state === 'ready' ? '' : ' disabled') + '>AI দিয়ে বদলান</button></div>';
+      }
+      h += '</div>';
+    });
+    var ok = m.scenes.filter(function (s) { return s.state === 'ready'; }).length;
+    h += '<button type="button" class="ss-btn" data-sm="go" data-id="2"' + (ok ? '' : ' disabled') + '>' + (ok === 4 ? 'ছবির ধাপে যান →' : ok ? bn(ok) + 'টা সিন তৈরি · ছবির ধাপে যান →' : 'আগে সিন লিখে "রাখুন" চাপুন') + '</button>';
+    return h + '</div>';
+  }
+  function srcButtons(kind, sel, data) {
+    var ss = M.d.manual.sources.filter(function (s) { return s.makes.indexOf(kind) >= 0; });
+    return '<div class="sm-src' + (ss.length === 2 ? ' two' : '') + '" role="group" aria-label="উৎস">' + ss.map(function (s) {
+      var sub = s.off ? (s.note || 'আজকের লিমিট শেষ') : s.left == null ? 'ফ্রি, সাথে সাথে' : 'আজ আর ' + bn(s.left) + 'টা';
+      if (s.key === 'veo' && !s.off) sub += ' · লাইনে ' + bn(s.queue) + ', ~' + bn(s.waitMin) + ' মিনিট';
+      return '<button type="button" data-sm="' + data + '" data-id="' + s.key + '" aria-pressed="' + (sel === s.key && !s.off) + '"' + (s.off ? ' disabled title="' + esc(s.why || '') + '"' : '') + '><b>' + esc(s.name) + '</b><span>' + sub + '</span></button>'; }).join('') + '</div>';
+  }
+  function picCard(p) {
+    var im;
+    if (p.state === 'ready') im = '<a href="' + esc(p.url || '#') + '" target="_blank" rel="noopener" aria-label="বড় করে দেখুন"><img alt="" src="' + esc(p.url || '') + '"></a>';
+    else if (p.state === 'failed') im = '<div class="wait bad">' + esc(p.error || 'ছবিটা বানানো যায়নি') + '</div>';
+    else im = '<div class="wait"><span class="ring"></span><span>' + (p.source === 'veo' ? 'Veo-র লাইনে আছে (Google Flow)। ধীরে বানানো হয়, ঘণ্টায় ~১০টা।' : 'বানানো হচ্ছে… (১-২ মিনিট)') + '</span></div>';
+    var h = '<div class="sm-pic"><div class="im">' + im + '<span class="tag">' + esc(SRC_NAME[p.source] || p.source) + '</span></div>';
+    if (p.state === 'ready' && M.d.mine) h += '<div class="ft"><button type="button" class="lib" data-sm="keep" data-id="' + p.id + '" aria-pressed="' + p.saved + '">' + (p.saved ? '✓ লাইব্রেরিতে আছে' : 'লাইব্রেরিতে রাখুন') + '</button>' +
+      '<p>পরের ধাপে ব্যবহার করুন</p><div class="sm-slots" role="group" aria-label="কোন ঘরে">' + [1, 2, 3, 4].map(function (n) { return '<button type="button" data-sm="place" data-id="' + p.id + '" data-slot="' + n + '" aria-pressed="' + (p.slot === n) + '" aria-label="' + bn(n) + ' নম্বর ঘর">' + n + '</button>'; }).join('') + '</div></div>';
+    return h + '</div>';
+  }
+  function framesBar(kind) {
+    var m = M.d.manual;
+    return '<div class="sm-frames" aria-label="৪টা ঘর">' + [0, 1, 2, 3].map(function (i) {
+      var f = m.frames[i], c = m.clips[i];
+      var inner = kind === 'clip' && c && c.state === 'ready' && c.url && !c.stale ? '<video muted playsinline preload="metadata" src="' + esc(c.url) + '#t=0.5"></video>' : f ? '<img alt="" src="' + esc(f.url) + '">' : bn(i + 1);
+      return '<div class="sm-fr' + (f ? ' on' : '') + '"><i>' + (i + 1) + '</i>' + inner + '</div>'; }).join('') + '</div>';
+  }
+  function step2() {
+    var m = M.d.manual, mine = M.d.mine;
+    var h = '<div class="cd-panel ss-card"><div style="display:flex;gap:8px;align-items:center"><h2 style="flex:1;margin:0">ছবি</h2>' +
+      help('pics', 'প্রতিটা সিনের নিচে উৎস বাছুন (ChatGPT / Gemini / Veo) আর "ছবি বানান" চাপুন - ছবি হবে সেই সিনের লেখা থেকে। যেটা ভালো লাগে তার নিচে ১-৪ নম্বর চাপুন: ছবিটা সেই ঘরে বসবে। "লাইব্রেরিতে রাখুন" দিলে পরের ভিডিওতেও নিতে পারবেন। Veo ধীরে বানায় (ঘণ্টায় ~১০টা), তাই লাইনে থাকে।') + '</div>' +
+      '<p class="ss-sub" style="margin-top:10px">৪টা ঘর</p>' + framesBar('pic');
+    m.scenes.forEach(function (s, i) {
+      var k = i + 1, mineP = m.pics.filter(function (p) { return p.scene === k; }), sel = M.src[k] || (m.sources.filter(function (x) { return x.makes.indexOf('pic') >= 0 && !x.off; })[0] || {}).key;
+      h += '<div class="sm-sc"><div class="h"><span>সিন ' + bn(k) + '</span>' + (m.frames[i] ? '<em>' + bn(k) + ' নম্বর ঘরে ছবি আছে</em>' : '') + '</div>' +
+        (s.state === 'ready' ? '<p style="margin:0 0 6px;font-size:14.5px;line-height:1.5" data-noi18n="1">' + esc(s.text) + '</p>' : '<p class="ss-sub" style="margin:0 0 6px">এই সিনের গল্প এখনো লেখা হয়নি। <button type="button" class="st-link" data-sm="go" data-id="1">গল্পের ধাপে লিখুন</button></p>') +
+        (m.frames[i] && m.frames[i].oldStory ? '<span class="sm-warn">এই ঘরের ছবিটা আগের গল্প থেকে বানানো</span>' : '');
+      if (mine && s.state === 'ready') h += srcButtons('pic', sel, 'src" data-k="' + k) +
+        '<textarea class="sm-note" data-sm-note="' + k + '" data-noi18n="1" aria-label="ছবির জন্য বাড়তি কথা" placeholder="বাড়তি কিছু? যেমন: আলো উষ্ণ, রিনি জানালার পাশে">' + esc(M.notes[k] || '') + '</textarea>' +
+        '<div class="sm-row"><button type="button" class="p" data-sm="pic" data-id="' + k + '"' + (sel && !M.busy['pic' + k] ? '' : ' disabled') + '>' + (mineP.length ? 'আরেকটা ছবি বানান' : 'ছবি বানান') + '</button><button type="button" data-sm="libfor" data-id="' + k + '">লাইব্রেরি থেকে নিন</button></div>';
+      if (M.lib && M.libFor === k) h += libHtml();
+      if (mineP.length) h += '<div class="sm-pics">' + mineP.slice().reverse().map(picCard).join('') + '</div>';
+      h += '</div>';
+    });
+    var full = m.frames.every(Boolean);
+    h += '<button type="button" class="ss-btn" data-sm="go" data-id="3"' + (full ? '' : ' disabled') + '>' + (full ? 'ভিডিওর ধাপে যান →' : bn(m.frames.filter(Boolean).length) + '/৪ ঘর ভরা · ৪টা ঘর ভরুন') + '</button>';
+    return h + '</div>';
+  }
+  function step3() {
+    var m = M.d.manual, mine = M.d.mine, full = m.frames.every(Boolean), jo = m.join.open;
+    var h = '<div class="cd-panel ss-card"><div style="display:flex;gap:8px;align-items:center"><h2 style="flex:1;margin:0">ভিডিও (৪টা ক্লিপ)</h2>' +
+      help('clips', 'প্রতিটা ঘরের ছবি থেকে একটা ছোট ক্লিপ হয়। Veo-তে ক্লিপ শুরু হয় এই ছবিতে আর শেষ হয় পরের ঘরের ছবিতে, তাই ৪টা ক্লিপ একটার পর একটা মিলে যায়। "ছবি নড়বে" ফ্রি: ছবিটা ধীরে কাছে আসে। একটা ক্লিপ পছন্দ না হলে শুধু সেটা আবার বানান।') + '</div>' +
+      '<div style="height:10px"></div>' + framesBar('clip');
+    if (!full) return h + '<p class="ss-sub">আগে ছবির ধাপে ৪টা ঘর ভরুন।</p><button type="button" class="ss-btn l" data-sm="go" data-id="2">ছবির ধাপে যান</button></div>';
+    if (mine) h += '<p class="ss-sub" style="margin:0 0 4px">ক্লিপের উৎস</p>' + srcButtons('clip', M.clipSrc, 'csrc') +
+      '<textarea class="sm-note" data-sm-in="clipNote" data-noi18n="1" aria-label="ক্লিপের জন্য বাড়তি কথা" placeholder="বাড়তি কিছু? যেমন: ক্যামেরা ধীরে, কেউ ক্যামেরার দিকে তাকাবে না">' + esc(M.clipNote || '') + '</textarea>';
+    m.clips.forEach(function (c, i) {
+      var k = i + 1, f = m.frames[i], s = m.scenes[i];
+      var im = c && c.state === 'ready' && c.url && !c.stale ? '<video controls playsinline preload="metadata" poster="' + esc(f.url) + '" src="' + esc(c.url) + '"></video>' : '<img alt="" src="' + esc(f.url) + '">';
+      h += '<div class="sm-clip"><div class="im">' + im + '</div><div class="t"><h3>ক্লিপ ' + bn(k) + (c ? ' · ' + esc(SRC_NAME[c.source] || c.source) : '') + '</h3><p data-noi18n="1">' + esc(s.text || '') + '</p>';
+      if (!c) h += '<span class="sm-warn">এখনো বানানো হয়নি</span>';
+      else if (isBusy(c)) h += busyLine(c.source === 'veo' ? 'Veo-র লাইনে (Google Flow), ধীরে বানানো হয়' : 'বানানো হচ্ছে…');
+      else if (c.state === 'failed') h += '<p class="sm-err">' + esc(c.error || 'ক্লিপটা বানানো যায়নি') + '</p>';
+      else if (c.stale) h += '<span class="sm-warn">ছবি বদলেছে: এই ক্লিপটা আবার বানান</span>';
+      else if (c.seam) h += '<span class="sm-warn">পরের ছবি বদলেছে: শেষটা পুরো না-ও মিলতে পারে</span>';
+      if (c && c.redoError) h += '<p class="sm-err">' + esc(c.redoError) + '</p>';
+      if (mine && !isBusy(c) && !jo) h += '<div class="sm-row"><button type="button" data-sm="clip" data-id="' + k + '"' + (M.busy.clip ? ' disabled' : '') + '>' + (c ? 'শুধু এটা আবার বানান' : 'এটা বানান') + '</button></div>';
+      h += '</div></div>';
+    });
+    var need = m.clips.filter(function (c) { return !c || c.state === 'failed' || c.stale; }).length;
+    if (mine && need && !jo) h += '<button type="button" class="ss-btn" data-sm="clip" data-id="0"' + (M.busy.clip ? ' disabled' : '') + '>' + (need === 4 ? '৪টা ক্লিপ বানান' : 'বাকি ' + bn(need) + 'টা ক্লিপ বানান') + '</button>';
+    h += '<button type="button" class="ss-btn' + (need ? ' l' : '') + '" data-sm="go" data-id="4"' + (m.join.ready || M.d.versions.length || jo ? '' : ' disabled') + '>সম্পূর্ণ ভিডিওর ধাপে যান →</button>';
+    return h + '</div>';
+  }
+  function step4() {
+    var d = M.d, m = d.manual, mine = d.mine, jo = m.join.open, vs = d.versions, cur = vs.filter(function (v) { return v.version === M.ver; })[0] || vs[vs.length - 1];
+    var h = '<div class="cd-panel ss-card"><div style="display:flex;gap:8px;align-items:center"><h2 style="flex:1;margin:0">সম্পূর্ণ ভিডিও</h2>' +
+      help('join', '৪টা ক্লিপ জোড়া দিয়ে, প্রতিটা সিনের লেখা শান্ত গলায় পড়ে, লেখা আর মিউজিক দিয়ে একটা ভিডিও বানানো হয়। ভালো না লাগলে যেই অংশটা বদলাতে চান সেই ধাপে যান (একটা সিন, একটা ছবি বা একটা ক্লিপ) - শুধু সেটা বদলাবে, তারপর আবার জোড়া দিন।') + '</div><div style="height:10px"></div>';
+    if (jo) h += '<div class="st-wait"><span class="ring"></span><b>' + (jo.state === 'running' ? 'ভিডিও জোড়া লাগানো হচ্ছে' : 'ভিডিও লাইনে আছে') + '</b><span>সাধারণত ৫-১০ মিনিট। শেষ হলে এখানে আর WhatsApp-এ খবর পাবেন।</span></div>';
+    else if (cur) {
+      var k = d.project.id + ':' + cur.version, u = X().S.urls[k];
+      if (!u) X().vurl(d.project.id, cur.version, function () { paint(); });
+      h += u ? '<video class="sm-final" controls playsinline preload="metadata" src="' + esc(u) + '"></video>' : '<div class="st-wait"><span class="ring"></span>ভিডিও আনা হচ্ছে…</div>';
+      if (vs.length > 1) h += '<div class="st-seg" role="group" aria-label="ভার্সন">' + vs.map(function (v, i) { return '<button type="button" data-sm="ver" data-id="' + v.version + '" aria-pressed="' + (v.version === cur.version) + '">v' + v.version + (i === vs.length - 1 ? ' · এখন' : '') + '</button>'; }).join('') + '</div>';
+      if (cur.note) h += '<p class="ss-n" data-noi18n="1" style="text-align:left">' + esc(cur.note) + '</p>';
+    } else if (m.join.failed) h += '<div class="st-wait"><b>ভিডিওটা বানানো যায়নি</b><span>' + esc(m.join.failed) + '</span></div>';
+    else h += '<p class="ss-sub">৪টা ক্লিপ তৈরি হলে নিচের বোতামে চাপুন।</p>';
+    if (mine && !jo) {
+      if (m.join.ready && (!vs.length || m.join.changed)) h += '<button type="button" class="ss-btn" data-sm="join"' + (M.busy.join ? ' disabled' : '') + '>' + (vs.length ? 'বদলানো অংশ দিয়ে আবার জোড়া দিন →' : 'সম্পূর্ণ ভিডিও বানান →') + '</button>';
+      else if (!m.join.ready) h += '<p class="sm-err">' + bn(m.clips.filter(function (c) { return !c || c.state !== 'ready' || c.stale; }).length) + 'টা ক্লিপ এখনো তৈরি নেই।</p><button type="button" class="ss-btn l" data-sm="go" data-id="3">ক্লিপের ধাপে যান</button>';
+      if (cur) {
+        h += '<p class="ss-sub" style="margin:14px 0 6px;font-weight:700;color:var(--ink)">কোনটা ভালো লাগেনি? শুধু সেটা বদলান</p><div class="sm-row"><button type="button" data-sm="go" data-id="1">একটা সিন</button><button type="button" data-sm="go" data-id="2">একটা ছবি</button><button type="button" data-sm="go" data-id="3">একটা ক্লিপ</button></div>' +
+          '<textarea class="sm-note" style="margin-top:12px" data-sm-in="fb" data-noi18n="1" aria-label="এডিট নিয়ে মতামত" placeholder="শুধু এডিট বদলাতে চান? যেমন: লেখা বড়, মিউজিক নরম">' + esc(M.fb || '') + '</textarea>' +
+          '<button type="button" class="ss-btn l" data-sm="joinfb"' + (m.join.ready && !M.busy.join ? '' : ' disabled') + '>এই মতামত দিয়ে আবার জোড়া দিন</button>' +
+          '<div class="ss-row"><button type="button" class="ss-btn l" data-sm="fin" data-id="save"' + (M.busy.fin ? ' disabled' : '') + '>সেভ করুন</button><button type="button" class="ss-btn ok" data-sm="fin" data-id="draft"' + (M.busy.fin ? ' disabled' : '') + '>ড্রাফটে দিন ✓</button></div>';
+      }
+    }
+    return h + '</div>';
+  }
+  function logHtml() {
+    var d = M.d, x = X();
+    return '<details class="cd-panel" style="padding:0 0 10px"><summary class="st-hd" style="cursor:pointer;padding:16px;list-style:none"><h2 style="margin:0">কাজের খাতা</h2><span class="cd-sp"></span><span class="cd-meta">' + bn(d.log.length) + '</span></summary>' +
+      '<div class="st-log">' + d.log.map(function (m) { return '<div class="st-m"><span class="st-who' + (m.engine ? '' : ' me') + '">' + (m.engine ? 'AI' : esc(x.initials(m.who))) + '</span><div><p' + (m.engine ? '' : ' data-noi18n="1"') + '>' + esc(m.body || '') + '</p><span class="cd-meta">' + x.dhm(m.at) + '</span></div></div>'; }).join('') + '</div></details>';
+  }
+  function manualHtml() {
+    var back = '<button type="button" class="st-back" data-st="home">' + X().I.back + 'স্টুডিও</button>';
+    if (!M.d || M.d.project.id !== M.pid) {
+      if (M.err) return back + '<div class="cd-panel cd-empty">' + esc(M.err) + '<br><button type="button" class="ss-btn l" data-sm="retry" style="max-width:240px;margin:12px auto 0">আবার চেষ্টা করুন</button></div>';
+      if (!M.busy.load) load(); return back + '<div class="cd-panel cd-empty">আনা হচ্ছে…</div>'; }
+    var m = M.d.manual, r = reach(m), v = Math.min(M.view || m.step || 1, 4);
+    var h = back + '<h1 class="st-title" data-noi18n="1">' + esc(M.d.project.title || 'ভিডিও') + '</h1>' + stepper(v, Math.max(r, v));
+    h += v === 1 ? step1() : v === 2 ? step2() : v === 3 ? step3() : step4();
+    return h + logHtml();
+  }
+
+  var prevHtml = window.cdStudio.html;
+  window.cdStudio.html = function () {
+    var S = X().S;
+    if (S.view === 'proj') {   // a manual video opened from the list or the bell -> its manual view
+      var hp = S.home && S.home.projects.filter(function (p) { return p.id === S.pid; })[0];
+      if ((hp && hp.mode === 'manual') || (S.proj && S.proj.project && S.proj.project.id === S.pid && S.proj.project.mode === 'manual')) open(S.pid);
+    }
+    if (S.view === 'manual') return manualHtml();
+    if (S.view === 'home' && on() && M.mode === 'manual') { var base = prevHtml(); if (!S.home) return modeBar() + base; return homeManual(); }
+    var h = prevHtml();
+    return S.view === 'home' ? modeBar() + h : h;
+  };
+
+  function act(name, args, ok, key) {
+    if (key) { if (M.busy[key]) return; M.busy[key] = 1; paint(); }
+    srv(name, args, function (r) { if (key) M.busy[key] = 0; if (ok) ok(r); load(true); }, function (e) { if (key) M.busy[key] = 0; toast(esc(errOf(e)), true, 9000); paint(); });
+  }
+  document.addEventListener('input', function (e) {
+    var t = e.target; if (!t || !t.getAttribute) return;
+    var k = t.getAttribute('data-sm-in'); if (k) { M[k] = t.value; return; }
+    k = t.getAttribute('data-sm-txt'); if (k) { var was = M.txt[k]; M.txt[k] = t.value; var s = M.d && M.d.manual.scenes[k - 1]; if ((was == null || was === (s && s.text)) !== (t.value === (s && s.text))) { var b = document.querySelector('[data-sm="save"][data-id="' + k + '"]'); if (b) b.disabled = t.value === ((s && s.text) || ''); } return; }
+    k = t.getAttribute('data-sm-ask'); if (k) { M.ask[k] = t.value; return; }
+    k = t.getAttribute('data-sm-note'); if (k) M.notes[k] = t.value;
+  });
+  document.addEventListener('click', function (e) {
+    var t = e.target.closest && e.target.closest('[data-sm]'); if (!t || typeof VIEW === 'undefined' || VIEW !== 'contentdesk') return;
+    var w = t.getAttribute('data-sm'), id = t.getAttribute('data-id'), n = Number(id), S = X().S;
+    if (w === 'tip') { M.tip = M.tip === id ? null : id; paint(); return; }
+    if (w === 'mode') { M.mode = id === 'manual' ? 'manual' : 'auto'; try { localStorage.setItem('cz-studio-mode', M.mode); } catch (er) {} S.view = 'home'; paint(); return; }
+    if (w === 'new') { if (M.busy.new) return; M.busy.new = 1; paint();
+      srv('erpStudioManualStart', [{ title: M.title || '' }], function (r) { M.busy.new = 0; M.title = ''; S.home = null; open(r.projectId); window.scrollTo(0, 0); }, function (er) { M.busy.new = 0; toast(esc(errOf(er)), true, 9000); paint(); }); return; }
+    if (w === 'open') { open(n); window.scrollTo(0, 0); return; }
+    if (w === 'retry') { M.err = ''; load(); paint(); return; }
+    if (w === 'library' || w === 'libfor') { M.libFor = w === 'libfor' ? n : null; M.lib = 'loading'; paint();
+      srv('erpStudioManualLibrary', [], function (r) { M.lib = r; paint(); }, function (er) { M.lib = null; toast(esc(errOf(er)), true); paint(); }); return; }
+    if (w === 'libclose') { M.lib = null; M.libFor = null; paint(); return; }
+    if (w === 'libpick') { if (M.libFor == null || !M.d) { var L = M.lib && M.lib.pics.filter(function (p) { return p.id === n; })[0]; if (L && L.url) window.open(L.url, '_blank', 'noopener'); return; }
+      var sc = M.libFor; act('erpStudioManualUseSaved', [{ projectId: M.d.project.id, picId: n, scene: sc }], function () { M.lib = null; M.libFor = null; toast('ছবিটা সিন ' + bn(sc) + '-এ নেওয়া হলো। নিচে নম্বর চেপে ঘরে বসান।'); }); return; }
+    if (!M.d) return;
+    var pid = M.d.project.id;
+    if (w === 'go') { if (t.disabled) return; M.view = n; M.askOpen = null; paint(); window.scrollTo(0, 0); if (M.d.mine) srv('erpStudioManualGo', [{ projectId: pid, step: n }], function () {}, function () {}); return; }
+    if (w === 'split') { var st = String(M.story || '').trim(); if (st.length < 10) { toast('পুরো গল্পটা বা কী চান, একটু লিখুন।', true); return; }
+      if (M.d.manual.scenes.some(function (s) { return s.state === 'ready'; }) && !window.confirm('AI ৪টা সিন নতুন করে লিখবে। আগের লেখা কাজের খাতায় থাকবে। করবেন?')) return;
+      act('erpStudioManualSplit', [{ projectId: pid, story: st }], function () { toast('AI গল্পটা ৪ ভাগ করছে। ১-২ মিনিট।'); }, 'split'); return; }
+    if (w === 'save') { var tx = String(M.txt[n] != null ? M.txt[n] : '').trim();
+      act('erpStudioManualScene', [{ projectId: pid, scene: n, text: tx }], function () { delete M.txt[n]; toast('সিন ' + bn(n) + ' রাখা হলো।'); }, 'save' + n); return; }
+    if (w === 'ask') { M.askOpen = n; paint(); setTimeout(function () { var a = document.querySelector('[data-sm-ask="' + n + '"]'); if (a) a.focus(); }, 20); return; }
+    if (w === 'askclose') { M.askOpen = null; paint(); return; }
+    if (w === 'asksend') { var nt = String(M.ask[n] || '').trim(); if (nt.length < 3) { toast('AI কী বদলাবে, লিখুন।', true); return; }
+      act('erpStudioManualSceneAsk', [{ projectId: pid, scene: n, note: nt }], function () { M.askOpen = null; delete M.ask[n]; delete M.txt[n]; toast('AI সিন ' + bn(n) + ' বদলাচ্ছে।'); }, 'ask'); return; }
+    if (w === 'src') { if (t.disabled) return; M.src[t.getAttribute('data-k')] = id; paint(); return; }
+    if (w === 'csrc') { if (t.disabled) return; M.clipSrc = id; paint(); return; }
+    if (w === 'pic') { var k = n, src = M.src[k] || (M.d.manual.sources.filter(function (x) { return x.makes.indexOf('pic') >= 0 && !x.off; })[0] || {}).key;
+      if (!src) { toast('আজ কোনো উৎসে লিমিট বাকি নেই।', true); return; }
+      act('erpStudioManualPic', [{ projectId: pid, scene: k, source: src, note: M.notes[k] || '' }], function (r) { delete M.notes[k];
+        toast(r.state === 'ready' ? 'ছবি তৈরি।' : r.state === 'failed' ? esc(r.error || 'ছবি বানানো যায়নি।') : src === 'veo' ? 'Veo-র লাইনে দেওয়া হলো। ধীরে বানানো হয়।' : 'ছবি বানানো হচ্ছে (১-২ মিনিট)।', r.state === 'failed', 9000); }, 'pic' + k); return; }
+    if (w === 'place') { var sl = Number(t.getAttribute('data-slot')), cur = t.getAttribute('aria-pressed') === 'true';
+      act('erpStudioManualPlace', [{ id: n, slot: cur ? 0 : sl }], function () { toast(cur ? 'ঘর থেকে সরানো হলো।' : bn(sl) + ' নম্বর ঘরে বসানো হলো।'); }); return; }
+    if (w === 'keep') { var on2 = t.getAttribute('aria-pressed') !== 'true';
+      act('erpStudioManualSave', [{ id: n, saved: on2 }], function () { toast(on2 ? 'লাইব্রেরিতে রাখা হলো।' : 'লাইব্রেরি থেকে সরানো হলো।'); }); return; }
+    if (w === 'clip') { var src2 = M.clipSrc, row = M.d.manual.sources.filter(function (x) { return x.key === src2; })[0];
+      if (!row || row.off) { toast('এই উৎসে আজকের লিমিট শেষ। অন্যটা বাছুন।', true); return; }
+      act('erpStudioManualClip', [{ projectId: pid, slot: n, source: src2, note: M.clipNote || '' }], function (r) { toast((r.slots.length === 1 ? 'ক্লিপ ' + bn(r.slots[0]) : bn(r.slots.length) + 'টা ক্লিপ') + (src2 === 'veo' ? ' Veo-র লাইনে দেওয়া হলো।' : ' বানানো হচ্ছে।')); }, 'clip'); return; }
+    if (w === 'join' || w === 'joinfb') { var fb = w === 'joinfb' ? String(M.fb || '').trim() : '';
+      if (w === 'joinfb' && fb.length < 3) { toast('কী বদলাতে চান, লিখুন।', true); return; }
+      act('erpStudioManualJoin', [{ projectId: pid, feedback: fb || undefined }], function () { M.fb = ''; toast('সম্পূর্ণ ভিডিও বানানো শুরু হলো। শেষ হলে খবর পাবেন।'); window.scrollTo(0, 0); }, 'join'); return; }
+    if (w === 'ver') { M.ver = n; paint(); return; }
+    if (w === 'fin') { act('erpStudioFinish', [{ projectId: pid, action: id, version: M.ver || undefined }], function () { toast(id === 'save' ? 'সেভ হলো।' : 'ড্রাফটে দেওয়া হলো: কনটেন্ট ডেস্কের ভিডিও তালিকায় আছে।'); var c3 = window.cdCore; if (c3 && id === 'draft') c3.CD.desk = null; }, 'fin'); return; }
+  });
+})();
+</script>
+
 </body>
 </html>
