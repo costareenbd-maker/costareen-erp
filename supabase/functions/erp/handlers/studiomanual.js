@@ -119,14 +119,17 @@ export async function sourcesOf(ctx) {
   const veoHour = Number((await ctx.tx`select count(*)::int n from content_studio_manual where business_id = ${ctx.biz} and source = 'veo' and created_at > now() - interval '1 hour'`)[0].n);
   let steps = null;
   try { steps = await picDay(ctx); } catch (_) { steps = null; }   // the automatic Studio's pictures use the same ChatGPT plan
+  let gemKey = '';
+  try { gemKey = (await aiKey(ctx)).key; } catch (_) { gemKey = ''; }
   const out = [];
   for (const k of Object.keys(SOURCES)) {
     const s = SOURCES[k], cap = c[k], u = used[k] || 0;
     let left = s.day === 0 && k === 'still' ? null : Math.max(0, cap - u);
     if (k === 'chatgpt' && steps && left != null) left = Math.min(left, steps.left);
-    const why = b[k] ? b[k].why : '';
-    const off = !!b[k] || (left != null && left <= 0);
-    const o = { key: k, name: s.name, makes: s.makes, cap: left == null ? null : cap, used: u, left, off, note: off ? LIMIT_WORD : '', why };
+    let why = b[k] ? b[k].why : '';
+    let off = !!b[k] || (left != null && left <= 0), note = off ? LIMIT_WORD : '';
+    if (k === 'gemini' && !gemKey) { off = true; note = 'চালু নেই'; why = 'এই ব্যবসায় Gemini-র চাবি দেওয়া নেই।'; }   // not a limit: said as it is
+    const o = { key: k, name: s.name, makes: s.makes, cap: left == null ? null : cap, used: u, left, off, note, why };
     if (k === 'veo') Object.assign(o, { queue: veoQ, hourLeft: Math.max(0, c.veoHour - veoHour), waitMin: Math.ceil((veoQ + 1) / c.veoHour * 60) });
     out.push(o);
   }
@@ -336,7 +339,7 @@ async function sourceOk(ctx, source, step) {
   const s = SOURCES[source];
   if (!s || !s.makes.includes(step)) throw new Error(step === 'pic' ? 'ছবির উৎস বাছুন: ChatGPT, Gemini বা Veo।' : 'ক্লিপের উৎস বাছুন: Veo বা "ছবি নড়বে"।');
   const row = (await sourcesOf(ctx)).find((x) => x.key === source);
-  if (row && row.off) throw new Error(s.name + ': ' + LIMIT_WORD + '।' + (row.why ? ' ' + row.why : '') + ' অন্য উৎস বাছুন।');
+  if (row && row.off) throw new Error(s.name + ': ' + (row.note || LIMIT_WORD) + '।' + (row.why ? ' ' + row.why : '') + ' অন্য উৎস বাছুন।');
 }
 export async function erpStudioManualPic(ctx, payload) {
   await manualGate(ctx);

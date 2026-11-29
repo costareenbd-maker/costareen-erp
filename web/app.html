@@ -71704,13 +71704,13 @@ html[data-theme="dark"] .dkx-in,html[data-theme="dark"] .dkx-ta{background:#1213
   function srcButtons(kind, sel, data) {
     var ss = M.d.manual.sources.filter(function (s) { return s.makes.indexOf(kind) >= 0; });
     return '<div class="sm-src' + (ss.length === 2 ? ' two' : '') + '" role="group" aria-label="উৎস">' + ss.map(function (s) {
-      var sub = s.off ? 'আজকের লিমিট শেষ' : s.left == null ? 'ফ্রি, সাথে সাথে' : 'আজ আর ' + bn(s.left) + 'টা';
+      var sub = s.off ? (s.note || 'আজকের লিমিট শেষ') : s.left == null ? 'ফ্রি, সাথে সাথে' : 'আজ আর ' + bn(s.left) + 'টা';
       if (s.key === 'veo' && !s.off) sub += ' · লাইনে ' + bn(s.queue) + ', ~' + bn(s.waitMin) + ' মিনিট';
       return '<button type="button" data-sm="' + data + '" data-id="' + s.key + '" aria-pressed="' + (sel === s.key && !s.off) + '"' + (s.off ? ' disabled title="' + esc(s.why || '') + '"' : '') + '><b>' + esc(s.name) + '</b><span>' + sub + '</span></button>'; }).join('') + '</div>';
   }
   function picCard(p) {
     var im;
-    if (p.state === 'ready') im = '<a href="' + esc(p.url || '#') + '" target="_blank" rel="noopener" aria-label="বড় করে দেখুন"><img alt="" src="' + esc(p.url || '') + '" loading="lazy"></a>';
+    if (p.state === 'ready') im = '<a href="' + esc(p.url || '#') + '" target="_blank" rel="noopener" aria-label="বড় করে দেখুন"><img alt="" src="' + esc(p.url || '') + '"></a>';
     else if (p.state === 'failed') im = '<div class="wait bad">' + esc(p.error || 'ছবিটা বানানো যায়নি') + '</div>';
     else im = '<div class="wait"><span class="ring"></span><span>' + (p.source === 'veo' ? 'Veo-র লাইনে আছে (Google Flow)। ধীরে বানানো হয়, ঘণ্টায় ~১০টা।' : 'বানানো হচ্ছে… (১-২ মিনিট)') + '</span></div>';
     var h = '<div class="sm-pic"><div class="im">' + im + '<span class="tag">' + esc(SRC_NAME[p.source] || p.source) + '</span></div>';
@@ -71756,7 +71756,7 @@ html[data-theme="dark"] .dkx-in,html[data-theme="dark"] .dkx-ta{background:#1213
       '<textarea class="sm-note" data-sm-in="clipNote" data-noi18n="1" aria-label="ক্লিপের জন্য বাড়তি কথা" placeholder="বাড়তি কিছু? যেমন: ক্যামেরা ধীরে, কেউ ক্যামেরার দিকে তাকাবে না">' + esc(M.clipNote || '') + '</textarea>';
     m.clips.forEach(function (c, i) {
       var k = i + 1, f = m.frames[i], s = m.scenes[i];
-      var im = c && c.state === 'ready' && c.url && !c.stale ? '<video controls playsinline preload="metadata" src="' + esc(c.url) + '"></video>' : '<img alt="" src="' + esc(f.url) + '">';
+      var im = c && c.state === 'ready' && c.url && !c.stale ? '<video controls playsinline preload="metadata" poster="' + esc(f.url) + '" src="' + esc(c.url) + '"></video>' : '<img alt="" src="' + esc(f.url) + '">';
       h += '<div class="sm-clip"><div class="im">' + im + '</div><div class="t"><h3>ক্লিপ ' + bn(k) + (c ? ' · ' + esc(SRC_NAME[c.source] || c.source) : '') + '</h3><p data-noi18n="1">' + esc(s.text || '') + '</p>';
       if (!c) h += '<span class="sm-warn">এখনো বানানো হয়নি</span>';
       else if (isBusy(c)) h += busyLine(c.source === 'veo' ? 'Veo-র লাইনে (Google Flow), ধীরে বানানো হয়' : 'বানানো হচ্ছে…');

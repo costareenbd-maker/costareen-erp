@@ -30,6 +30,7 @@ r = await mgr('erpStudioManual', [{ id: P }]);
 check('the view: 4 empty scenes, no pictures, the sources with their limits', r && r.manual.scenes.length === 4 && r.manual.scenes.every((s) => s.state === 'empty') &&
   r.manual.frames.every((f) => f === null) && r.manual.sources.map((s) => s.key).join() === 'chatgpt,gemini,veo,still' &&
   r.manual.sources[0].left === 12 && r.manual.sources[1].left === 10 && r.manual.sources[2].left === 20 && r.manual.sources[3].left === null && r.project.mode === 'manual', r && r.manual);
+check('without a Gemini key Gemini is off and says so (not a limit)', r.manual.sources[1].off && r.manual.sources[1].note === 'চালু নেই', r.manual.sources[1]);
 r = await mgr('erpStudioManualScene', [{ projectId: P, scene: 5, text: 'কিছু' }]);
 check('only scenes 1-4', r && r.error, r);
 r = await mgr('erpStudioManualScene', [{ projectId: P, scene: 1, text: 'ab' }]);
