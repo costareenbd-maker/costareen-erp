@@ -42,6 +42,7 @@ export async function erpShipToShop(ctx, payload) {
   const p = payload || {};
   const pl = (await ctx.tx`select * from ship_places where business_id = ${ctx.biz} and id = ${int(p.placeId)} and retired_at is null`)[0];
   if (!pl) throw new Error('From which office? Choose one of our offices.');
+  if (pl.country !== 'BD') throw new Error('Shops get goods from a Bangladesh office. Goods in ' + pl.name + ' come on a shipment first.');
   const lines = (Array.isArray(p.lines) ? p.lines : []).filter((l) => int(l.qty) > 0);
   if (!lines.length) throw new Error('Choose at least one product and how many.');
   if (lines.length > 200) throw new Error('At most 200 lines at once.');
@@ -105,7 +106,8 @@ export async function erpShipShopReceive(ctx, payload) {
     const l = want.get(Number(r.id));
     if (!l) throw new Error('Every line of ' + code + ' is received together. Count each line.');
     let sku = str(l.sku); const q = int(l.qty);
-    if (q < 0 || q > r.qty * 10) throw new Error(r.name + ': a count from 0.');
+    if (q < 0) throw new Error(r.name + ': a count from 0.');
+    if (q > r.qty) throw new Error(r.name + ': counted ' + q + ' but only ' + r.qty + ' were sent. Count again.');
     if (q > 0 && !sku) throw new Error('Which of our products is ' + r.name + '? Choose it first.');
     if (q > 0) {
       const pr = (await ctx.tx`select sku from products where business_id = ${ctx.biz} and lower(sku) = lower(${sku}) limit 1`)[0];

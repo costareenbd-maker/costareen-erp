@@ -19,7 +19,7 @@ const G = Object.fromEntries(r.result.rows.map((g) => [g.name, g.id]));
 r = await sales('erpShipToShop', [{ placeId: d1, lines: [{ goodsId: G.Strap, qty: 1 }] }]);
 check('our own goods do not go to a shop', !r.ok && /not a shop/.test(r.error), r);
 r = await sales('erpShipToShop', [{ placeId: kr, lines: [{ goodsId: G['Snail cream 50ml'], qty: 5 }] }]);
-check('not from an office that has none', !r.ok && /only 0/.test(r.error), r);
+check('not from a Korea office', !r.ok && /Bangladesh office/.test(r.error), r);
 r = await sales('erpShipToShop', [{ placeId: d1, lines: [{ goodsId: G['Snail cream 50ml'], qty: 12 }, { goodsId: G.Toner, qty: 6 }] }]);
 check('sent as BX-0001', r.ok && r.result.codes[0] === 'BX-0001' && r.result.sends[0].shop === 'Test Beauty' && r.result.sends[0].waiting, r);
 r = await owner('erpShipStock', [{}]);

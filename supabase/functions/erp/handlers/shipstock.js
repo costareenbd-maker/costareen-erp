@@ -14,6 +14,7 @@
 // lines out of their office), goodsOf (a packing line -> its product).
 import { getConfig, setConfig } from '../lib/ext.js';
 import { roleAtLeast } from '../allow.js';
+import { parcelsFor } from './shipparcel.js';
 
 const str = (v) => String(v == null ? '' : v).trim();
 const int = (v) => { const n = parseInt(v, 10); return Number.isFinite(n) ? n : 0; };
@@ -178,6 +179,7 @@ export async function erpShipStockIn(ctx, payload) {
     const gid = l.goodsId ? Number((await goodsRow(ctx, l.goodsId)).id) : await goodsOf(ctx, l);
     await addMove(ctx, { goodsId: gid, placeId: Number(pl.id), qty, kind: 'in', note: str(p.note), by });
   }
+  await parcelsFor(ctx, Number(pl.id));   // benstock-3: other people's goods get a parcel + QR
   return erpShipStock(ctx, {});
 }
 
@@ -195,6 +197,7 @@ export async function erpShipStockMove(ctx, payload) {
   const by = await whoName(ctx), note = str(p.note) || (a.name + ' → ' + b.name);
   const out = await addMove(ctx, { goodsId: Number(g.id), placeId: Number(a.id), qty: -qty, kind: 'move', note, by });
   await addMove(ctx, { goodsId: Number(g.id), placeId: Number(b.id), qty, kind: 'move', pairId: out, note, by });
+  if (g.owner_kind === 'other') await parcelsFor(ctx, Number(b.id));
   return erpShipGoods(ctx, { id: g.id });
 }
 
@@ -232,6 +235,7 @@ export async function arriveInto(ctx, t, placeId) {
     n += i.got_qty;
   }
   await ctx.tx`update ships set stock_place_id = ${pl.id}, stocked_at = now(), updated_at = now() where id = ${t.id}`;
+  await parcelsFor(ctx, Number(pl.id));
   await ctx.tx`insert into ship_events (business_id, ship_id, what, by_user, by_name) values (${ctx.biz}, ${t.id}, ${'Into stock: ' + pl.name + ' (' + n + ' pcs)'}, ${ctx.s.userId}, ${by})`;
   return pl;
 }

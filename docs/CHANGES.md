@@ -5690,3 +5690,24 @@ build -> finish review, 8 fixes applied).
 - Tests: shipstock_test 31, shipshop_test 13; shipments / shipnotify / shipportal / shipteam / apps / wanumbers green.
 - NOT done: stage 3 (other people's goods: QR handover + income) - next; freight / customs of a shipment are not yet
   added to the shop's landed cost; live release waits for the owner's yes.
+
+## benstock-3 (29 Nov 2026, dev) - other people's goods: parcel QR, hand-over, income; review fixes for stages 2-3
+
+Owner: "other people's goods carry a QR; scanning shows the owner took it, and what that shipment earned is counted on
+our desk."
+- Migration 197 + handlers/shipparcel.js: a parcel PC-0001 = one owner's goods waiting in one office, made by itself
+  when such goods come in (arrival count, মাল তুলুন, moved from another office). erpShipParcels (waiting with live
+  contents + recent + this month's income), erpShipParcel, erpShipParcelFee, erpShipParcelHand (goods leave stock as
+  'owner' moves; what we got is the income; part payment shows "বাকি"). erpShipFind opens PC- codes (QR). erpShip returns
+  income per shipment (got / owed / handed / still waiting), shown as "এই চালানের আয়" under the shipment's details.
+- Page: card "মালিককে দেওয়া বাকি" + "এ মাসের আয়" on the stock screen; parcel page with QR, call / WhatsApp, QR tag
+  print, fee (৳ / ₩ / $) and "টাকা নিলাম · মালিক নিয়ে গেছেন". Money inputs take Bangla digits and commas; anything else
+  is refused (no silent "paid in full").
+- impeccable review fixes (stages 2-3): no double send; after a send the next shop starts at 0; only Bangladesh
+  offices send to a shop (server refuses Korea); shop-side card keeps the first tap (no redraw on blur), says why
+  Receive is off, refuses counting more than was sent (server too), labels on phone, 44px fields, Bangla text when the
+  page is Bangla.
+- Tests: shipparcel_test 14, shipshop_test 13 (Korea refused), shipstock 31, shipments 54.
+- NOT done: the income is not yet posted into a money account / P&L of the Benndar business (it is counted on the
+  desk only); freight + customs not yet in the shop's landed cost; WhatsApp message to the owner when his parcel
+  arrives; live waits for the owner's yes.

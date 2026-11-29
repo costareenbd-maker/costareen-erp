@@ -19,6 +19,7 @@
 //   erpShipPeople() · erpShipPerson({id}) · erpShipPersonSave({id?, name, phone, email, city, waOk, note, photo?})
 import { getConfig } from '../lib/ext.js';
 import { goodsOf, packOut, arriveInto, onHand } from './shipstock.js';
+import { incomeOfShip } from './shipparcel.js';
 
 const str = (v) => String(v == null ? '' : v).trim();
 const int = (v) => { const n = parseInt(v, 10); return Number.isFinite(n) ? n : 0; };
@@ -89,7 +90,7 @@ function tripOut(t, extra, now) {
 }
 export function normCode(q) {
   const s = str(q).toUpperCase();
-  const m = s.match(/(?:^|[^A-Z])(BG|AC|TR|C)[-\s]?(\d{1,6})\b/);
+  const m = s.match(/(?:^|[^A-Z])(BG|AC|TR|PC|C)[-\s]?(\d{1,6})\b/);
   if (m) return m[1] + '-' + String(int(m[2])).padStart(4, '0');
   return '';
 }
@@ -137,6 +138,7 @@ export async function erpShip(ctx, payload) {
     events: events.map((e) => ({ what: e.what, by: e.by_name, at: iso(e.at) })),
     stockPlace: t.stock_place_id ? ((await ctx.tx`select id, name from ship_places where id = ${t.stock_place_id}`).map((x) => ({ id: Number(x.id), name: x.name }))[0] || null) : null,
     stockedAt: iso(t.stocked_at),
+    income: Number(t.step) >= 6 ? await incomeOfShip(ctx, t.code) : null,
     carrier: carrier ? { id: Number(carrier.id), code: carrier.code, name: carrier.name, phone: carrier.phone, email: carrier.email, city: carrier.city, waOk: carrier.wa_ok } : null,
   }, ctx.now);
 }
@@ -152,6 +154,10 @@ export async function erpShipFind(ctx, payload) {
   if (code.startsWith('TR-') || code.startsWith('AC-')) {
     const r = (await ctx.tx`select code from ships where business_id = ${ctx.biz} and code = ${code}`)[0];
     if (r) return { kind: 'trip', code: r.code };
+  }
+  if (code.startsWith('PC-')) {   // benstock-3: a parcel's QR
+    const pc = (await ctx.tx`select code from ship_parcels where business_id = ${ctx.biz} and code = ${code}`)[0];
+    if (pc) return { kind: 'parcel', code: pc.code };
   }
   if (code.startsWith('BG-')) {
     const b = (await ctx.tx`select id, code from ship_bags where business_id = ${ctx.biz} and code = ${code}`)[0];

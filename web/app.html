@@ -69409,6 +69409,8 @@ html[data-theme="dark"] .shp .bs-in{color:#4ADE80}html[data-theme="dark"] .shp .
 .shp .sp-act .sp-pri[disabled]{opacity:1;background:var(--sp-s3);color:var(--sp-ink3);box-shadow:none}
 .shp .bs-sec{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:2px 0 2px}.shp .bs-sec>span{font-size:14px;font-weight:700;color:var(--sp-ink2)}.shp .bs-sec .sp-x svg{width:16px;height:16px}
 .shp .sp-li.bs-zero .nm{color:var(--sp-ink3)}
+.shp .bs-pc{margin:0 0 12px}.shp .bs-pc .sp-li{cursor:pointer}.shp .bs-pc .sp-li .nm b{font-weight:700}
+.shp .bs-inc{margin-left:auto;font-size:14px;font-weight:600;color:var(--sp-ink2);display:inline-flex;gap:6px;align-items:baseline}.shp .bs-inc b{font-size:16px;color:var(--sp-ink)}
 .shp .bs-lbl{font-size:14px;font-weight:600;margin:2px 0 6px}
 .shp .bs-off .nm{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
 .shp .bs-off .nm svg{width:18px;height:18px}
@@ -69547,7 +69549,7 @@ html[data-theme="dark"] .shp :focus-visible{outline-color:#E4FF5A}
 
   if (typeof fdxNav === 'function') fdxNav('ship', 'Shipments', ICON, 'dash');
   try { VIEW_NAMES.ship = 'Shipments'; FDH_SUB.ship = 'Our goods Korea - Bangladesh: travellers with our bags, and air cargo'; } catch (e) {}
-  try { if (!SRV_READS.test('erpShipBags')) SRV_READS = new RegExp(SRV_READS.source.replace('^(', '^(erpShipSends|erpShipShopIncoming|erpShipStock|erpShipGoods|erpShipFlights|erpShipTicketFile|erpShipRequests|erpShipGuides|erpShipTeam|erpShipNotify|erpShipNotes|erpShipBags|erpShipBag|erpShips|erpShip|erpShipFind|erpShipPeople|erpShipPerson|')); } catch (e) {}
+  try { if (!SRV_READS.test('erpShipBags')) SRV_READS = new RegExp(SRV_READS.source.replace('^(', '^(erpShipParcels|erpShipParcel|erpShipSends|erpShipShopIncoming|erpShipStock|erpShipGoods|erpShipFlights|erpShipTicketFile|erpShipRequests|erpShipGuides|erpShipTeam|erpShipNotify|erpShipNotes|erpShipBags|erpShipBag|erpShips|erpShip|erpShipFind|erpShipPeople|erpShipPerson|')); } catch (e) {}
   try { if (typeof BN_DICT !== 'undefined') BN_DICT.Shipments = 'চালান'; } catch (e) {}
 
   // a QR link (#/ship/BG-0007, #/ship/C-0007) opened before the business list is known: the start-up clears the address, so keep it
@@ -69585,6 +69587,7 @@ html[data-theme="dark"] .shp :focus-visible{outline-color:#E4FF5A}
     srv('erpShipFind', [{ q: q }], function (r) {
       if (r.kind === 'trip') { if (r.bag || r.person) toast('খোলা হলো: ' + esc(r.bag || r.person) + ' → ' + esc(r.code)); nav(r.code, replace); }
       else if (r.kind === 'bag') nav('b.' + r.code, replace);
+      else if (r.kind === 'parcel') { SH.parcel = null; nav('pc.' + r.code, replace); }
       else { SH.person = null; nav('p.' + r.id, replace); if (r.choices && r.choices.length > 1) toast('এই আইডিে ' + bn(r.choices.length) + 'টা চালান খোলা আছে। নিচ থেকে বেছে নিন।'); }
     }, function (e) { toast(esc(errOf(e)), true); if (replace) nav('', true); });
   }
@@ -70064,11 +70067,11 @@ html[data-theme="dark"] .shp :focus-visible{outline-color:#E4FF5A}
   // ---------- paint
   function view() {
     var r = rt(), page = r.page, detail = '', list = '', tab = '';
-    if (/^(BG|C)-\d+$/.test(page)) { if (SH.busy !== 'find:' + page) { SH.busy = 'find:' + page; openFound(page, true); } return '<div class="shp"><div class="sp-wait">খুঁজছি…</div></div>'; }
+    if (/^(BG|C|PC)-\d+$/.test(page)) { if (SH.busy !== 'find:' + page) { SH.busy = 'find:' + page; openFound(page, true); } return '<div class="shp"><div class="sp-wait">খুঁজছি…</div></div>'; }
     if (page === 'people' || /^p\./.test(page) || page === 'pnew' || /^pe\./.test(page) || page === 'team' || page === 'tmnew' || /^tm\./.test(page) || page === 'req' || /^gd\./.test(page)) tab = 'people';
     else if (page === 'bags' || page === 'bnew' || /^b\./.test(page)) tab = 'bags';
     else if (page === 'notify') tab = 'notify';
-    else if (page === 'stock' || page === 'sin' || page === 'places' || page === 'send' || /^g\.\d+/.test(page)) tab = 'stock';   // benstock-1/2
+    else if (page === 'stock' || page === 'sin' || page === 'places' || page === 'send' || /^g\.\d+/.test(page) || /^pc\./.test(page)) tab = 'stock';   // benstock-1/2/3
     if (tab === 'stock') list = top('stock') + stockView(/^g\.\d+/.test(page) ? Number(page.split('.')[1]) : 0);
     else if (tab === 'people') list = top('people') + (page === 'req' ? reqView() : page === 'team' || page === 'tmnew' || /^tm\./.test(page) || /^gd\./.test(page) ? teamView(/^tm\./.test(page) ? Number(page.slice(3)) : 0) : peopleView(/^p\./.test(page) ? Number(page.slice(2)) : 0));
     else if (tab === 'bags') list = top('bags') + bagsView(/^b\./.test(page) ? page.slice(2).split('.')[0] : '');
@@ -70080,6 +70083,7 @@ html[data-theme="dark"] .shp :focus-visible{outline-color:#E4FF5A}
     else if (page === 'sin') detail = sinView();
     else if (page === 'places') detail = placesView();
     else if (page === 'send') detail = sendView();
+    else if (/^pc\./.test(page)) detail = parcelView(page.slice(3));
     else if (/^g\.\d+/.test(page)) { var gq = page.split('.'), gi = Number(gq[1]); detail = SH.goods && SH.goods.id === gi ? goodsView(SH.goods, gq[2] || '') : SH.gErr === gi ? stErrBox(SH.gErrMsg) : (loadGoods(gi), '<div class="sp-wait">লোড হচ্ছে…</div>'); }
     else if (page === 'notify') detail = notifyView();
     else if (page === 'bnew') detail = bagNewView();
@@ -70263,6 +70267,7 @@ html[data-theme="dark"] .shp :focus-visible{outline-color:#E4FF5A}
     var kr = P.filter(function (p) { return p.country === 'KR'; }), bd = P.filter(function (p) { return p.country === 'BD'; });
     function sum(L) { return L.reduce(function (a, p) { return a + p.pieces; }, 0); }
     var h = '<div class="bs-where"><div><span>' + I.kr + 'কোরিয়ায়</span><b>' + bn(sum(kr)) + ' পিস</b></div><div><span>' + I.bd + 'বাংলাদেশে</span><b>' + bn(sum(bd)) + ' পিস</b></div></div>';
+    h += parcelsCard();
     h += '<div class="bs-sec"><span>অফিস</span><button type="button" class="sp-x" data-shp="places">' + I.pen + 'নাম বদলান / নতুন অফিস</button></div>';
     h += '<div class="sp-filter bs-scroll" role="group" aria-label="অফিস"><button type="button" data-shp="stoff" data-v="" class="' + (!SH.stOffice ? 'on' : '') + '">সব অফিস</button>'
       + P.map(function (p) { return '<button type="button" data-shp="stoff" data-v="' + p.id + '" class="' + (SH.stOffice === p.id ? 'on' : '') + '">' + esc(p.name) + ' <span class="sp-n">' + bn(p.pieces) + '</span></button>'; }).join('') + '</div>';
@@ -70468,17 +70473,18 @@ html[data-theme="dark"] .shp :focus-visible{outline-color:#E4FF5A}
     var shops = SH.stock.shops || [], P = offices(), rows = SH.stock.rows || [];
     var D = SH.send || (SH.send = { place: 0, shop: '', q: {} });
     var withShop = function (pid) { return rows.some(function (g) { return g.ownerKind === 'shop' && g.at[pid] > 0; }); };
+    P = P.filter(function (p) { return p.country === 'BD'; });   // goods in Korea come on a shipment first
     if (!D.place || !withShop(D.place)) D.place = (P.filter(function (p) { return p.country === 'BD' && withShop(p.id); })[0] || P.filter(function (p) { return withShop(p.id); })[0] || P[0] || {}).id;   // shops sell from Bangladesh first
     var here = rows.filter(function (g) { return g.ownerKind === 'shop' && g.at[D.place] > 0; });
     var shopIds = []; here.forEach(function (g) { if (shopIds.indexOf(g.shopId) < 0) shopIds.push(g.shopId); });
     if (!D.shop || shopIds.indexOf(D.shop) < 0) D.shop = shopIds[0] || '';
     var L = here.filter(function (g) { return g.shopId === D.shop; });
-    L.forEach(function (g) { if (D.q[g.id] == null || D.q[g.id] > g.at[D.place]) D.q[g.id] = D.only ? (D.only === g.id ? g.at[D.place] : 0) : g.at[D.place]; });
+    L.forEach(function (g) { if (D.q[g.id] == null || D.q[g.id] > g.at[D.place]) D.q[g.id] = D.fresh ? 0 : D.only ? (D.only === g.id ? g.at[D.place] : 0) : g.at[D.place]; });
     var shopName = (shops.filter(function (x) { return x.id === D.shop; })[0] || {}).name || (L[0] && L[0].owner) || '';
     var pcs = L.reduce(function (a, g) { return a + (D.q[g.id] || 0); }, 0), kinds = L.filter(function (g) { return D.q[g.id] > 0; }).length;
     var h = backBtn('stock', 'স্টক') + '<div class="sp-top"><h2>দোকানে পাঠান</h2></div>';
     h += '<section class="sp-card"><h4>' + I.box + 'কোন অফিস থেকে</h4><div class="sp-quick" style="padding:0 16px 14px">' + P.filter(function (p) { return withShop(p.id); }).map(function (p) { return '<button type="button" data-shp="sdplace" data-v="' + p.id + '" class="' + (D.place === p.id ? 'on' : '') + '">' + (p.country === 'KR' ? I.kr : I.bd) + esc(p.name) + '</button>'; }).join('') + '</div></section>';
-    if (!L.length) return h + '<div class="sp-empty" style="margin-top:12px">কোনো অফিসে দোকানের মাল নেই।</div>' + sendsCard();
+    if (!L.length) return h + '<div class="sp-empty" style="margin-top:12px">বাংলাদেশের কোনো অফিসে দোকানের মাল নেই। কোরিয়ার মাল আগে চালানে আসবে।</div>' + sendsCard();
     h += '<section class="sp-card"><h4>' + I.send + 'কোন দোকানে</h4><div class="sp-quick" style="padding:0 16px 14px">' + shopIds.map(function (id) { var nm = (shops.filter(function (x) { return x.id === id; })[0] || {}).name || (here.filter(function (g) { return g.shopId === id; })[0] || {}).owner; return '<button type="button" data-shp="sdshop" data-v="' + esc(id) + '" class="' + (D.shop === id ? 'on' : '') + '" data-noi18n>' + esc(nm) + '</button>'; }).join('') + '</div></section>';
     h += '<section class="sp-card"><h4>' + I.box + 'কী কী যাবে · ' + bn(kinds) + ' রকম · ' + bn(pcs) + ' পিস<button type="button" class="r" data-shp="sdall">' + (pcs ? 'সব শূন্য' : 'সবটা') + '</button></h4>';
     L.forEach(function (g) {
@@ -70502,14 +70508,83 @@ html[data-theme="dark"] .shp :focus-visible{outline-color:#E4FF5A}
     var k = t.getAttribute('data-shp'), v = t.getAttribute('data-v') || '', D = SH.send;
     if (k === 'sdnew') { SH.send = null; return nav('send'); }
     if (k === 'sdone') { var g = SH.goods, pl = 0; Object.keys(g.at).forEach(function (p) { if (!pl && g.at[p] > 0) { var o = offices().filter(function (x) { return x.id === Number(p); })[0]; if (o) pl = o.id; } }); SH.send = { place: pl, shop: g.shopId, q: {}, only: g.id }; return nav('send'); }
-    if (k === 'sdplace') { D.place = Number(v); D.q = {}; D.only = 0; return paint(); }
-    if (k === 'sdshop') { D.shop = v; D.q = {}; D.only = 0; return paint(); }
+    if (k === 'sdplace') { D.place = Number(v); D.q = {}; D.only = 0; D.fresh = 0; return paint(); }
+    if (k === 'sdshop') { D.shop = v; D.q = {}; D.only = 0; D.fresh = 0; return paint(); }
     if (k === 'sdq') { var g2 = (SH.stock.rows || []).filter(function (x) { return x.id === Number(v); })[0]; D.q[v] = Math.max(0, Math.min(g2 ? g2.at[D.place] : 0, (D.q[v] || 0) + Number(t.getAttribute('data-d')))); return paint(); }
-    if (k === 'sdall') { var any = Object.keys(D.q).some(function (id) { return D.q[id] > 0; }); (SH.stock.rows || []).forEach(function (x) { if (x.ownerKind === 'shop' && x.shopId === D.shop && x.at[D.place] > 0) D.q[x.id] = any ? 0 : x.at[D.place]; }); D.only = 0; return paint(); }
+    if (k === 'sdall') { D.fresh = 0; var any = Object.keys(D.q).some(function (id) { return D.q[id] > 0; }); (SH.stock.rows || []).forEach(function (x) { if (x.ownerKind === 'shop' && x.shopId === D.shop && x.at[D.place] > 0) D.q[x.id] = any ? 0 : x.at[D.place]; }); D.only = 0; return paint(); }
     if (k === 'sdgo') {
+      if (SH.sdGo) return;
       var lines = Object.keys(D.q).filter(function (id) { return D.q[id] > 0; }).map(function (id) { return { goodsId: Number(id), qty: D.q[id] }; });
       if (!lines.length) return;
-      return call('erpShipToShop', { placeId: D.place, lines: lines }, function (r) { SH.sends = r.sends; SH.send = null; loadStock(true); toast('পাঠানো হলো: ' + esc((r.codes || []).join(', ')) + '। দোকান Receive করলে এখানে "পেয়েছে" দেখাবে।'); paint(); });
+      SH.sdGo = 1; t.disabled = true;
+      return srv('erpShipToShop', [{ placeId: D.place, lines: lines }], function (r) { SH.sdGo = 0; SH.sends = r.sends; SH.send = { place: D.place, shop: '', q: {}, fresh: 1 }; loadStock(true); toast('পাঠানো হলো: ' + esc((r.codes || []).join(', ')) + '। দোকান Receive করলে এখানে "পেয়েছে" দেখাবে।'); paint(); }, function (e) { SH.sdGo = 0; t.disabled = false; toast(esc(errOf(e)), true); });
+    }
+  }, true);
+  // ---------- benstock-3: other people's goods - parcels (handlers/shipparcel.js). Route pc.PC-0001.
+  SH.parcels = null; SH.parcel = null;
+  function loadParcels(force) { if (SH.pcBusy || ((SH.parcels || SH.pcErr) && !force)) return; SH.pcBusy = 1; srv('erpShipParcels', [{}], function (r) { SH.pcBusy = 0; SH.parcels = r; SH.pcErr = ''; paint(); }, function (e) { SH.pcBusy = 0; SH.pcErr = errOf(e); paint(); }); }
+  function loadParcel(code) { if (SH.pcOne === code) return; SH.pcOne = code; srv('erpShipParcel', [{ code: code }], function (r) { SH.pcOne = ''; SH.parcel = r; paint(); }, function (e) { SH.pcOne = ''; SH.parcel = { code: code, err: errOf(e) }; paint(); }); }
+  function feeTxt(f) { return f ? fm(f.amt, f.cur) : '—'; }
+  function numIn(v) { var x = String(v == null ? '' : v).trim().replace(/[০-৯]/g, function (d) { return '০১২৩৪৫৬৭৮৯'.indexOf(d); }).replace(/,/g, ''); return x === '' ? null : (isFinite(+x) && +x >= 0 ? +x : NaN); }
+  function parcelsCard() {
+    loadParcels();
+    var P = SH.parcels; if (!P) return '';
+    var inc = P.income || {}, mt = totTxt(inc.month || {});
+    if (!P.waiting.length && !(inc.monthCount > 0)) return '';
+    var h = '<section class="sp-card bs-pc"><h4>' + I.hand + 'মালিককে দেওয়া বাকি <span class="sp-n">' + bn(P.waiting.length) + '</span>' + (inc.monthCount ? '<span class="bs-inc">এ মাসের আয় <b class="money">' + esc(mt) + '</b></span>' : '') + '</h4>';
+    if (!P.waiting.length) h += '<div class="sp-li"><span class="nm sp-muted">সবাই নিজের মাল নিয়ে গেছেন</span></div>';
+    P.waiting.forEach(function (p) {
+      h += '<button type="button" class="sp-li" data-shp="go" data-v="pc.' + esc(p.code) + '"><span class="nm"><span class="sp-chip code">' + esc(p.code) + '</span> <b data-noi18n>' + esc(p.owner) + '</b><small>' + esc(p.place) + ' · ' + bn(p.lines.length) + ' রকম · ' + bn(p.pieces) + ' পিস' + (p.ships.length ? ' · ' + esc(p.ships.join(', ')) : '') + '</small></span><span class="sp-pill ' + (p.fee ? 'pk-n' : 'pk-wait') + '">' + (p.fee ? esc(feeTxt(p.fee)) : 'ফি লেখা হয়নি') + '</span></button>';
+    });
+    return h + '</section>';
+  }
+  function parcelView(code) {
+    var p = SH.parcel;
+    if (!p || p.code !== code) { loadParcel(code); return '<div class="sp-wait">লোড হচ্ছে…</div>'; }
+    if (p.err) return backBtn('stock', 'স্টক') + '<div class="sp-banner b-bad">' + I.warn + '<div>' + esc(p.err) + '</div></div>';
+    var done = p.state === 'handed';
+    var h = backBtn('stock', 'স্টক') + '<section class="sp-tag"><span class="hole"></span><div class="head">' + qr(p.code) + '<div style="flex:1;min-width:0"><b class="code big">' + esc(p.code) + '</b><div class="sp-kwb" data-noi18n>' + esc(p.owner) + '</div>'
+      + '<div class="sp-sub" style="margin-top:8px">' + esc(p.place) + (p.ships.length ? ' · ' + esc(p.ships.join(', ')) : '') + '</div>'
+      + '<span class="sp-pill ' + (done ? 'pk-ok' : 'pk-wait') + '">' + (done ? 'মালিক নিয়ে গেছেন' : 'মালিককে দেওয়া বাকি') + '</span></div></div>'
+      + '<div class="bs-btns" style="padding:0 16px 16px;margin:0">' + (p.phone ? '<a class="sp-mini" href="tel:' + esc(p.phone) + '">' + I.phone + esc(p.phone) + '</a><a class="sp-mini" href="https://wa.me/' + esc(p.phone.replace(/\D/g, '')) + '" target="_blank" rel="noopener">' + I.wa + 'WhatsApp</a>' : '') + '<button type="button" class="sp-mini" data-shp="pcprint">' + I.print + 'QR ট্যাগ প্রিন্ট</button></div></section>';
+    h += '<section class="sp-card"><h4>' + I.box + bn(p.lines.length) + ' রকম · ' + bn(p.pieces) + ' পিস</h4>' + (p.lines.length ? p.lines.map(function (l) { return '<div class="sp-li"><span class="nm" data-noi18n>' + esc(l.name) + '</span><span class="q">' + bn(l.qty) + '</span></div>'; }).join('') : '<div class="sp-empty" style="margin:4px 16px 16px">এই অফিসে উনার কোনো মাল এখন নেই</div>') + '</section>';
+    if (done) return h + '<section class="sp-card"><h4>' + I.money + 'টাকা</h4><dl class="sp-kv"><dt>ফি</dt><dd class="money">' + esc(feeTxt(p.fee)) + '</dd><dt>পাওয়া গেছে</dt><dd class="money">' + esc(feeTxt(p.paid)) + '</dd>' + (p.paid && p.fee && p.paid.amt < p.fee.amt ? '<dt>বাকি</dt><dd class="money bs-out">' + esc(fm(p.fee.amt - p.paid.amt, p.fee.cur)) + '</dd>' : '') + '<dt>কে দিয়েছেন</dt><dd>' + esc(p.handedBy) + '</dd><dt>কখন</dt><dd>' + esc(when(p.handedAt, 'DAC')) + '</dd></dl></section>';
+    var F = SH.pcf[p.code] || (SH.pcf[p.code] = { amt: p.fee ? p.fee.amt : '', cur: p.fee ? p.fee.cur : 'BDT', paid: '' });
+    h += '<section class="sp-card"><h4>' + I.money + 'শিপিং ফি</h4><div class="sp-form"><div class="sp-quick">' + ['BDT', 'KRW', 'USD'].map(function (c) { return '<button type="button" data-shp="pccur" data-v="' + c + '" class="' + (F.cur === c ? 'on' : '') + '">' + ({ BDT: '৳ টাকা', KRW: '₩ উওন', USD: '$ ডলার' })[c] + '</button>'; }).join('') + '</div>'
+      + '<div class="sp-two"><div class="sp-fld"><label for="bs_pfa">ফি কত</label><input id="bs_pfa" inputmode="decimal" value="' + esc(F.amt) + '"></div><div class="sp-fld"><label for="bs_pfp">হাতে পেলেন</label><input id="bs_pfp" inputmode="decimal" value="' + esc(F.paid) + '" placeholder="' + esc(F.amt === '' ? '' : String(F.amt)) + '"></div></div></div></section>';
+    return h + '<div class="sp-act"><button type="button" class="sp-pri" data-shp="pchand"' + (p.lines.length ? '' : ' disabled') + '>' + I.ok + 'টাকা নিলাম · মালিক নিয়ে গেছেন</button></div>';
+  }
+  SH.pcf = {};
+  var shipViewOld2 = shipView;
+  shipView = function (s) {
+    var h = shipViewOld2(s), inc = s.income;
+    if (!inc || (!inc.handed && !inc.waiting)) return h;
+    var c = '<section class="sp-card"><h4>' + I.money + 'এই চালানের আয়<button type="button" class="r" data-shp="go" data-v="stock">পার্সেল দেখুন</button></h4><dl class="sp-kv"><dt>অন্যের মাল থেকে পাওয়া</dt><dd class="money">' + esc(totTxt(inc.got)) + '</dd>' + (inc.owed && Object.keys(inc.owed).some(function (k) { return inc.owed[k] > 0; }) ? '<dt>বাকি</dt><dd class="money bs-out">' + esc(totTxt(inc.owed)) + '</dd>' : '') + '<dt>মালিক নিয়ে গেছেন</dt><dd>' + bn(inc.handed) + ' জন</dd><dt>নেওয়া বাকি</dt><dd>' + bn(inc.waiting) + ' জন</dd></dl></section>';
+    var cut = h.lastIndexOf('<div class="sp-act"');
+    return cut > 0 ? h.slice(0, cut) + c + h.slice(cut) : h + c;
+  };
+  document.addEventListener('input', function (e) {
+    if (typeof VIEW === 'undefined' || VIEW !== 'ship' || !SH.parcel) return;
+    var F = SH.pcf[SH.parcel.code]; if (!F) return;
+    if (e.target.id === 'bs_pfa') F.amt = e.target.value; if (e.target.id === 'bs_pfp') F.paid = e.target.value;
+  });
+  document.addEventListener('click', function (e) {
+    if (typeof VIEW === 'undefined' || VIEW !== 'ship') return;
+    var t = e.target.closest('[data-shp]'); if (!t) return;
+    var k = t.getAttribute('data-shp'), v = t.getAttribute('data-v') || '', p = SH.parcel;
+    if (k === 'go' && /^pc\./.test(v)) { SH.parcel = null; }
+    if (k === 'go' && v === 'stock') loadParcels(true);
+    if (k === 'pccur') { SH.pcf[p.code].cur = v; return paint(); }
+    if (k === 'pcprint') { if (!window.qrcode) { qrLib(function () { t.click(); }); return; } return printSheet(p.code, tagHtml(p.code, p.owner, p.place, 'স্ক্যান করলে এই মালিকের মাল খুলবে')); }
+    if (k === 'pchand') {
+      var F = SH.pcf[p.code], a = numIn(F.amt), pd = numIn(F.paid);
+      if (a === null || isNaN(a)) { toast('ফি কত লিখুন (ফ্রি হলে 0)', true); return; }
+      if (isNaN(pd)) { toast('হাতে কত পেলেন, শুধু সংখ্যা লিখুন', true); return; }
+      if (pd !== null && pd > a) { toast('ফি-এর চেয়ে বেশি লেখা হয়েছে', true); return; }
+      if (!confirm(p.owner + ' মাল নিয়ে গেছেন, আর ' + fm(pd === null ? a : pd, F.cur) + ' পাওয়া গেছে?')) return;
+      return call('erpShipParcelFee', { id: p.id, amt: a, cur: F.cur }, function () {
+        call('erpShipParcelHand', { id: p.id, paid: pd }, function (r) { SH.parcel = r; delete SH.pcf[p.code]; loadParcels(true); loadStock(true); toast('বুঝিয়ে দেওয়া হলো। আয়ে যোগ হলো।'); });
+      });
     }
   }, true);
   setTimeout(navSync, 0);
@@ -70536,7 +70611,11 @@ html[data-theme="dark"] .shp :focus-visible{outline-color:#E4FF5A}
 .bsx input.q{width:84px;text-align:right}
 .bsx tr.bad input.q{border-color:#DC2626}.bsx tr.nosku input.s{border-color:#F59E0B}
 .bsx .acts{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
-@media (max-width:760px){ .bsx{padding:14px} .bsx table thead{display:none} .bsx table,.bsx tbody,.bsx tr,.bsx td{display:block;width:100%} .bsx tr{padding:8px 0;border-bottom:1px solid var(--fd-border,#E6E7EB)} .bsx td{border:0;padding:4px 0} .bsx td.num{text-align:left} }
+.bsx-why{margin:0 0 8px;font-size:14px;font-weight:600;color:var(--fd-text,#17181C);text-align:right}
+html[lang=bn] .bsx th,html[lang=bn] .bsx small{font-size:14px}
+@media (max-width:760px){ .bsx{padding:14px} .bsx table thead{display:none} .bsx table,.bsx tbody,.bsx tr,.bsx td{display:block;width:100%} .bsx tr{padding:8px 0;border-bottom:1px solid var(--fd-border,#E6E7EB)} .bsx td{border:0;padding:4px 0}
+  .bsx td.num{display:flex;justify-content:space-between;align-items:center;text-align:left} .bsx td.num::before{content:attr(data-l);font-size:14px;font-weight:600;color:var(--fd-text-2,#454A55)}
+  .bsx input{height:44px;font-size:16px} .bsx input.q{width:96px} .bsx .btn{min-height:44px;flex:1 1 auto} }
 </style>
 <script>
 (function () {
@@ -70553,28 +70632,44 @@ html[data-theme="dark"] .shp :focus-visible{outline-color:#E4FF5A}
     srv('erpShipShopIncoming', [{}], function (r) { SB.busy = false; SB.at = Date.now(); SB.data = r; if (VIEW === 'stock') repaint(); }, function () { SB.busy = false; SB.at = Date.now(); });
   }
   function nm(sku) { var p = (SB.data.products || []).filter(function (x) { return x.sku.toLowerCase() === String(sku || '').toLowerCase(); })[0]; return p ? p.name : ''; }
+  function BNm() { return document.documentElement.lang === 'bn'; }
+  function qOf(l) { return Math.max(0, Math.floor(Number(SB.qty[l.id]) || 0)); }
+  function recvLabel(tot) { return BNm() ? tot + ' পিস স্টকে তুলুন' : 'Receive ' + tot + ' pcs into stock'; }
+  function whyTxt(miss, over) { return miss ? (BNm() ? miss + 'টা লাইনে আমাদের প্রোডাক্ট বেছে নিন' : 'Choose our product for ' + miss + ' line(s)') : over ? (BNm() ? 'পাঠানোর চেয়ে বেশি গোনা হয়েছে' : 'Counted more than sent') : ''; }
+  function sync(code) {
+    var s = ((SB.data || {}).incoming || []).filter(function (x) { return x.code === code; })[0], box = document.getElementById('bsx'); if (!s || !box) return;
+    var tot = 0, miss = 0, over = 0;
+    s.lines.forEach(function (l) {
+      var q = qOf(l), n = nm(SB.sku[l.id]), i = box.querySelector('[data-bsxsku="' + l.id + '"]'), tr = i && i.closest('tr'); tot += q; if (q > 0 && !n) miss++; if (q > l.qty) over++;
+      if (tr) { tr.classList.toggle('nosku', q > 0 && !n); tr.classList.toggle('bad', q !== l.qty); var sm = tr.querySelector('td small'); if (sm) sm.textContent = n || (SB.sku[l.id] ? (BNm() ? 'আমাদের প্রোডাক্ট নয়' : 'Not one of our products') : ''); }
+    });
+    var b = box.querySelector('[data-bsx="recv"]'); if (b) { b.disabled = !!miss || !!over || !tot; b.textContent = recvLabel(tot); }
+    var w = box.querySelector('.bsx-why'); if (w) { w.textContent = whyTxt(miss, over); w.hidden = !(miss || over); }
+  }
   function card() {
     load();
     var D = SB.data; if (!D || SB.biz !== bizId() || !D.incoming || !D.incoming.length) return '';
-    var h = '<div class="bsx" id="bsx"><h3>From ' + esc(D.incoming[0].from || 'Benndar Express') + ' <span class="n">' + D.incoming.length + '</span></h3>';
+    var BN = BNm(), from = D.incoming[0].from || 'Benndar Express';
+    var h = '<div class="bsx" id="bsx"><h3 data-noi18n>' + (BN ? esc(from) + ' থেকে এসেছে' : 'From ' + esc(from)) + ' <span class="n">' + D.incoming.length + '</span></h3>';
     h += '<datalist id="bsx_p">' + (D.products || []).map(function (p) { return '<option value="' + esc(p.sku) + '">' + esc(p.name) + '</option>'; }).join('') + '</datalist>';
     D.incoming.forEach(function (s) {
       var pcs = s.lines.reduce(function (a, l) { return a + l.qty; }, 0);
-      h += '<div class="row"><span class="code">' + esc(s.code) + '</span><span class="what"><b>' + s.lines.length + ' product(s) · ' + pcs + ' pcs</b><small>Sent from ' + esc(s.place || 'office') + ' by ' + esc(s.sentBy || '—') + ' · ' + esc(new Date(s.at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })) + '</small></span>'
+      var dt = esc(new Date(s.at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }));
+      h += '<div class="row"><span class="code">' + esc(s.code) + '</span><span class="what" data-noi18n><b>' + (BN ? s.lines.length + ' রকম · ' + pcs + ' পিস' : s.lines.length + ' product(s) · ' + pcs + ' pcs') + '</b><small>' + (BN ? esc(s.place || 'অফিস') + ' থেকে · ' + esc(s.sentBy || '—') + ' · ' + dt : 'Sent from ' + esc(s.place || 'office') + ' by ' + esc(s.sentBy || '—') + ' · ' + dt) + '</small></span>'
         + (SB.open === s.code ? '' : '<button type="button" class="btn primary" data-bsx="open" data-v="' + esc(s.code) + '">Check and receive</button>') + '</div>';
       if (SB.open !== s.code) return;
-      var tot = 0, ready = true;
-      h += '<table><thead><tr><th>Sent</th><th>Our product (SKU)</th><th class="num">Sent</th><th class="num">Counted</th></tr></thead><tbody>';
+      var tot = 0, miss = 0, over = 0;
+      h += '<table><thead><tr><th>Item sent</th><th>Our product (SKU)</th><th class="num">Sent</th><th class="num">Counted</th></tr></thead><tbody>';
       s.lines.forEach(function (l) {
         if (SB.sku[l.id] === undefined) SB.sku[l.id] = l.suggest || '';
         if (SB.qty[l.id] === undefined) SB.qty[l.id] = l.qty;
-        var q = Number(SB.qty[l.id]) || 0, sk = SB.sku[l.id], known = !!nm(sk);
-        if (q > 0 && !known) ready = false; tot += q;
+        var q = qOf(l), sk = SB.sku[l.id], known = !!nm(sk);
+        if (q > 0 && !known) miss++; if (q > l.qty) over++; tot += q;
         h += '<tr class="' + (q !== l.qty ? 'bad' : '') + (q > 0 && !known ? ' nosku' : '') + '"><td data-noi18n><b>' + esc(l.name) + '</b></td>'
           + '<td><input class="s" list="bsx_p" data-bsxsku="' + l.id + '" value="' + esc(sk) + '" placeholder="Type SKU or name" aria-label="Our product for ' + esc(l.name) + '"><small data-noi18n style="color:var(--fd-text-3,#6B6F7B)">' + esc(nm(sk) || (sk ? 'Not one of our products' : '')) + '</small></td>'
-          + '<td class="num">' + l.qty + '</td><td class="num"><input class="q" type="number" min="0" step="1" data-bsxqty="' + l.id + '" value="' + esc(SB.qty[l.id]) + '" aria-label="Counted"></td></tr>';
+          + '<td class="num" data-l="' + (BN ? 'পাঠানো' : 'Sent') + '">' + l.qty + '</td><td class="num" data-l="' + (BN ? 'গোনা' : 'Counted') + '"><input class="q" type="number" min="0" step="1" data-bsxqty="' + l.id + '" value="' + esc(SB.qty[l.id]) + '" aria-label="Counted"></td></tr>';
       });
-      h += '</tbody></table><div class="acts"><button type="button" class="btn" data-bsx="close">Later</button><button type="button" class="btn primary" data-bsx="recv" data-v="' + esc(s.code) + '"' + (ready ? '' : ' disabled') + '>Receive ' + tot + ' pcs into stock</button></div>';
+      h += '</tbody></table><p class="bsx-why"' + (miss || over ? '' : ' hidden') + ' data-noi18n>' + esc(whyTxt(miss, over)) + '</p><div class="acts"><button type="button" class="btn" data-bsx="close">Later</button><button type="button" class="btn primary" data-bsx="recv" data-v="' + esc(s.code) + '" data-noi18n' + (miss || over || !tot ? ' disabled' : '') + '>' + recvLabel(tot) + '</button></div>';
     });
     return h + '</div>';
   }
@@ -70589,8 +70684,9 @@ html[data-theme="dark"] .shp :focus-visible{outline-color:#E4FF5A}
     var a = e.target.getAttribute('data-bsxsku'), b = e.target.getAttribute('data-bsxqty');
     if (a) { var v = e.target.value; var hit = (SB.data.products || []).filter(function (p) { return p.name.toLowerCase() === v.toLowerCase(); })[0]; SB.sku[a] = hit ? hit.sku : v; }
     if (b) SB.qty[b] = e.target.value;
+    sync(SB.open);
   });
-  document.addEventListener('change', function (e) { if (typeof VIEW !== 'undefined' && VIEW === 'stock' && e.target.closest && e.target.closest('#bsx')) repaint(); });
+
   document.addEventListener('click', function (e) {
     if (typeof VIEW === 'undefined' || VIEW !== 'stock') return;
     var t = e.target.closest && e.target.closest('[data-bsx]'); if (!t) return;
@@ -70600,9 +70696,9 @@ html[data-theme="dark"] .shp :focus-visible{outline-color:#E4FF5A}
     if (k === 'recv') {
       var s = SB.data.incoming.filter(function (x) { return x.code === v; })[0]; if (!s) return;
       t.disabled = true;
-      srv('erpShipShopReceive', [{ code: v, lines: s.lines.map(function (l) { return { id: l.id, sku: SB.sku[l.id], qty: Number(SB.qty[l.id]) || 0 }; }) }], function (r) {
+      srv('erpShipShopReceive', [{ code: v, lines: s.lines.map(function (l) { return { id: l.id, sku: SB.sku[l.id], qty: qOf(l) }; }) }], function (r) {
         SB.data = Object.assign(SB.data, r); SB.open = ''; SB.at = Date.now();
-        toast('Received ' + r.received + ' pcs into stock' + (r.short && r.short.length ? ' · ' + r.short.length + ' line(s) different from what was sent' : ''));
+        toast(BNm() ? r.received + ' পিস স্টকে উঠল' + (r.short && r.short.length ? ' · ' + r.short.length + 'টা লাইন পাঠানোর সাথে মেলেনি' : '') : 'Received ' + r.received + ' pcs into stock' + (r.short && r.short.length ? ' · ' + r.short.length + ' line(s) different from what was sent' : ''));
         repaint();
       }, function (x) { t.disabled = false; toast(esc((x && x.message) || x), true); });
     }
