@@ -5667,3 +5667,35 @@ no number linked yet. Not seen live yet: a real patient chat, the doctor's yes/n
   answers after 24 h need the templates (unchanged).
 
 - 29 Nov 2026 navfix-1: the Content desk menu item stayed hidden when the page opened straight on a later block's screen (Doctor desk after a reload) - a MutationObserver + 90 s poll now shows it whenever the business has its desk (never hides, never moves the screen). Found on the owner's account (Oliareen). Live release waits for the owner's yes (kit scratchpad navfix, page = #95 + this fix).
+
+2026-11-29 — studiomanual-1 (owner, for Raj; DEV only, branch wip/studiomanual-1, NOT merged): the Studio gets two modes
+- Content desk → স্টুডিও now has two big buttons: "অটোমেটিক" (everything that was there, unchanged) and "ম্যানুয়াল" (new).
+  Manual, in the owner's order (29 Nov change): 1 গল্প - Raj writes his 4 scenes himself (or his whole story + "AI দিয়ে ৪ সিনে
+  ভাগ করুন"; "AI দিয়ে বদলান" rewrites ONE scene on his note; his text stays until the new one is written). 2 ছবি - per scene a
+  picture made FROM that scene's text; he picks ChatGPT / Gemini / Veo each time, each shows "আজ আর Nটা"; a used-up source
+  says "আজকের লিমিট শেষ" and is disabled (Gemini without a key: "চালু নেই"); Veo shows its queue + wait. Under each picture
+  "লাইব্রেরিতে রাখুন" and "পরের ধাপে ব্যবহার করুন" + 1 2 3 4 (one picture per frame); "লাইব্রেরি থেকে নিন". 3 ভিডিও - 4 clips
+  from the 4 frames (Veo through Flow: start frame = picture N, end frame = picture N+1, so they run into each other; or
+  "ছবি নড়বে": the picture with a slow push, free); "শুধু এটা আবার বানান" per clip. 4 সম্পূর্ণ ভিডিও - the 4 clips joined by the
+  existing render pipeline (render job detail.manual; his scene texts voiced in the Studio voice, last clip = follow closer);
+  versions, edit feedback, সেভ / ড্রাফটে দিন. Redo one part: a new scene marks its picture "আগের গল্প থেকে", a new picture N
+  makes only clip N stale (clip N-1 gets a soft "পরের ছবি বদলেছে" note), a new clip asks for a new join; the rest stays.
+- Server: migration 193 (content_studio_manual: every scene / picture / clip version, never deleted, = the learning record;
+  projects.mode 'manual'), handlers/studiomanual.js (15 calls; manager; Only-me app flag 'studiomanual' - open for the platform
+  admin's businesses and their 'act' managers = Raj); studio.js one-shot feedback/improve refuse a manual project. Limits:
+  business_config studio_manual_caps (ChatGPT 12/day, shared with the automatic Studio's picture cap; Gemini 10; Veo 20/day,
+  ~10/hour), studio_manual_block (a source that hit its limit is off until 00:05 Dhaka). Gemini is made by the ERP at once.
+  Tests studiomanual_test 63.
+- PC engine: tools/studio-engine/studio_manual.py (Claude split / scene rewrite / picture prompts; ChatGPT pictures on the
+  Oliareen path; still clips; Veo request files for the Flow desk in G:/ai-flow-inbox/oliareen/manual-requests (+ results
+  import); copies every picture / clip / final to G:/oliareen-brand/raj-manual/<date>-p<id>-<title>/ + meta.json + INDEX.md;
+  make_video for the join). NOT installed yet: `python tools/studio-engine/install.py --apply` copies it and puts 2 hooks in
+  studio_run.py (light lane + render; backup .bak-studiomanual1) and writes raj-manual/README.md + the Flow desk note. A database
+  without 193 (live) is untouched by the hooks.
+- Dev check 29 Nov (Oliareen demo, project 4, 390 px): 4 scenes by hand -> 4 REAL ChatGPT pictures (engine pass run from the
+  worktree against dev), Gemini honestly off (no key on dev; the live Oliareen key has 0 image quota - checked: 429), Veo picture
+  queued (request file in a scratch Flow folder) -> 4 frames placed, one saved to the library -> 4 "ছবি নড়বে" clips made -> join
+  queued; the join's render plan built (4 lines, 4 clips, closer) but NOT rendered (PC memory). Screenshots
+  .impeccable/mocks/studio-manual-2026-11-29/manual-1..5.png.
+- NOT done: no Veo picture/clip really made (needs the Flow desk to work manual-requests; nothing drives it yet); no Claude split
+  run on dev; no final video rendered; the engine is not installed on the PC; live waits for the owner.
