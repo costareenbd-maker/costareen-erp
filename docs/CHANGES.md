@@ -5707,7 +5707,9 @@ build -> finish review, 8 fixes applied).
   admin's businesses and their 'act' managers = Raj); studio.js one-shot feedback/improve refuse a manual project. Limits:
   business_config studio_manual_caps (ChatGPT 12/day, shared with the automatic Studio's picture cap; Gemini 10; Veo 20/day,
   ~10/hour), studio_manual_block (a source that hit its limit is off until 00:05 Dhaka). Gemini is made by the ERP at once.
-  Tests studiomanual_test 63.
+  Tests studiomanual_test 63; studio 36, studiosteps 55, studioref 60, studiojson 27, contentdesk 116, shareholder 43, apps 51
+  (counts updated for the new app) green. The full run of every suite was NOT finished (PC too slow: 46 of 221 in 90 min;
+  ads_test 4 failures = the same before this change; a1/booksfinal died on a Postgres temp-dir error in the parallel run).
 - PC engine: tools/studio-engine/studio_manual.py (Claude split / scene rewrite / picture prompts; ChatGPT pictures on the
   Oliareen path; still clips; Veo request files for the Flow desk in G:/ai-flow-inbox/oliareen/manual-requests (+ results
   import); copies every picture / clip / final to G:/oliareen-brand/raj-manual/<date>-p<id>-<title>/ + meta.json + INDEX.md;
