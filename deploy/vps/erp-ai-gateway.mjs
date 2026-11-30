@@ -26,8 +26,14 @@ const CLAUDE = process.env.CLAUDE_BIN || '/usr/bin/claude';
 // accounts, so the old names are read as gpt-5.6-sol
 const MODELS = ['gpt-5.6-sol', 'gpt-5.6-terra', 'gpt-5.6-luna', 'claude-opus', 'claude-sonnet', 'claude-haiku'];
 const GPT_ALIAS = { 'gpt-5.5': 'gpt-5.6-sol', 'gpt-5.4': 'gpt-5.6-sol', 'gpt-5.5-pro': 'gpt-5.6-sol', 'gpt-5.4-mini': 'gpt-5.6-luna', 'gpt': 'gpt-5.6-sol' };
-const CLAUDE_MODEL = { 'claude-opus': 'opus', 'claude-sonnet': 'sonnet', 'claude-haiku': 'haiku' };
+const CLAUDE_MODEL = { 'claude-opus': process.env.GW_OPUS_MODEL || 'opus', 'claude-sonnet': 'sonnet', 'claude-haiku': 'haiku' };
 const ALLOW_CLAUDE = process.env.ALLOW_CLAUDE === '1';
+// nogpt-1 (OWNER 1 Dec 2026: "we have no ChatGPT any more; everything, every business, runs on Claude; pictures by Gemini
+// and Veo/Flow"): NO_CHATGPT=1 sends every chat on the business key to Claude (account rotation, photos included;
+// gpt-5.6-sol -> opus, terra -> sonnet, luna -> haiku), drops ChatGPT from the personal chains and answers picture jobs
+// with 503 at once so callers move on to Gemini / Flow. Unset it to bring ChatGPT back.
+const NO_CHATGPT = process.env.NO_CHATGPT === '1';
+const BIZ_CLAUDE = { 'gpt-5.6-sol': 'claude-opus', 'gpt-5.6-terra': 'claude-sonnet', 'gpt-5.6-luna': 'claude-haiku' };
 const CLAUDE_AS_GPT = { 'claude-opus': 'gpt-5.6-sol', 'claude-sonnet': 'gpt-5.6-terra', 'claude-haiku': 'gpt-5.6-luna' };
 // OWNER RULE 15 Nov 2026: "my personal brand runs on Claude; ChatGPT is for the other businesses". A second key,
 // PERSONAL_SECRET (/etc/erp-ai-gateway.env), is the personal-brand door (brand bridge, journal bot, PC video editor):
@@ -125,11 +131,15 @@ const GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-3.8-flash';
 const FREE_URL = process.env.FREE_LLM_URL || 'http://127.0.0.1:3001/v1/chat/completions';
 const FREE_KEY_FILE = process.env.FREE_LLM_KEY_FILE || '/etc/freellmapi-admin.env';
 const TASKS = {
-  public: { claude: 'opus', gpt: 'gpt-5.6-sol', chain: ['claude', 'gemini', 'gpt', 'free'] },
+  public: { claude: process.env.GW_OPUS_MODEL || 'opus', gpt: 'gpt-5.6-sol', chain: ['claude', 'gemini', 'gpt', 'free'] },
   'public-light': { claude: 'sonnet', gpt: 'gpt-5.6-sol', chain: ['claude', 'gemini', 'gpt', 'free'] },
   internal: { claude: 'sonnet', gpt: 'gpt-5.6-terra', chain: ['gpt', 'claude', 'gemini', 'free'] },
   'internal-light': { claude: 'haiku', gpt: 'gpt-5.6-luna', chain: ['gpt', 'claude', 'gemini', 'free'] },
 };
+if (NO_CHATGPT) for (const k of Object.keys(TASKS)) {
+  TASKS[k].chain = TASKS[k].chain.filter((x) => x !== 'gpt');
+  if (TASKS[k].chain[0] !== 'claude') TASKS[k].chain = ['claude', ...TASKS[k].chain.filter((x) => x !== 'claude')];
+}
 function freeKey() {
   try { const m = /^FLA_KEY=(.+)$/m.exec(readFileSync(FREE_KEY_FILE, 'utf8')); return m ? m[1].trim() : ''; } catch (_) { return ''; }
 }
@@ -289,6 +299,26 @@ function transcript(msgs) {
   return lines.join('\n\n') + '\n\nReply now as the ASSISTANT (only the reply itself).';
 }
 
+async function bizClaude(body, res) {
+  let m = String(body.model || 'gpt-5.6-sol');
+  m = CLAUDE_MODEL[m] ? m : BIZ_CLAUDE[remapModel(GPT_ALIAS[m] || m)] || BIZ_CLAUDE[GPT_ALIAS[m] || m] || (/luna|mini|haiku/.test(m) ? 'claude-haiku' : /terra|sonnet/.test(m) ? 'claude-sonnet' : 'claude-opus');
+  const flat = asText(body);   // tools, JSON schema and earlier tool turns as words, photos kept
+  const sys = (flat.messages || []).filter((x) => x.role === 'system').map((x) => textOf(x.content)).join('\n\n');
+  const msgs = (flat.messages || []).filter((x) => x.role !== 'system');
+  await slot();
+  try {
+    const { j, acc } = await claudeAny(CLAUDE_MODEL[m], sys, msgs);
+    free();
+    const u = j.usage || {};
+    return answer(res, body, j.result, { prompt_tokens: (u.input_tokens || 0) + (u.cache_read_input_tokens || 0) + (u.cache_creation_input_tokens || 0), completion_tokens: u.output_tokens || 0 },
+      { 'x-erp-ai-engine': 'claude:' + CLAUDE_MODEL[m] + '@' + acc });
+  } catch (e) {
+    free();
+    if (e.retryAt) res.setHeader('retry-after', String(Math.max(60, Math.ceil((e.retryAt - Date.now()) / 1000))));
+    console.log('biz claude failed: ' + String(e.message).slice(0, 200));
+    return err(res, e.retryAt ? 429 : 502, String(e.message).slice(0, 300), e.retryAt ? 'rate_limit' : 'api_error');
+  }
+}
 async function claudeChat(body, res) {
   const msgs = body.messages || [];
   if (hasImage(msgs)) return err(res, 400, 'This engine does not take photos or files; the ERP sends those to another AI.', 'invalid_request_error');
@@ -442,6 +472,7 @@ async function imgPump() {
   for (const [id, j] of imgJobs) if (j.created < old) { if (j.file) { try { unlinkSync(j.file); } catch (_) { /* gone */ } } imgJobs.delete(id); }
 }
 function imgStart(body, res) {
+  if (NO_CHATGPT) return err(res, 503, 'ChatGPT pictures are off (no ChatGPT plan); use Gemini or Flow.');
   const prompt = String(body.prompt || '').trim().slice(0, 4000);
   if (!prompt) return err(res, 400, 'prompt?', 'invalid_request_error');
   const up = body.upload || {}, keep = body.keep === true && !up.url;   // gen-pic-1: keep = the caller fetches the picture itself
@@ -490,7 +521,7 @@ const HANDLER = (req, res) => {
     if (path === '/v1/images/jobs') { try { return imgStart(body, res); } catch (e) { return err(res, 500, String(e && e.message || e)); } }
     const m = String(body.model || 'gpt-5.6-terra');
     if (personal) return personalChat(req, body, res).catch((e) => err(res, 500, String(e && e.message || e)));
-    const run = !ALLOW_CLAUDE ? openclawChat({ ...body, model: CLAUDE_AS_GPT[m] || (/^gpt|^o\d/.test(m) ? m : 'gpt-5.6-terra') }, res)
+    const run = NO_CHATGPT ? bizClaude(body, res) : !ALLOW_CLAUDE ? openclawChat({ ...body, model: CLAUDE_AS_GPT[m] || (/^gpt|^o\d/.test(m) ? m : 'gpt-5.6-terra') }, res)
       : CLAUDE_MODEL[m] ? claudeChat(body, res) : /^gpt|^o\d/.test(m) ? openclawChat(body, res) : claudeChat({ ...body, model: 'claude-opus' }, res);
     run
       .catch((e) => err(res, 500, String(e && e.message || e)));
