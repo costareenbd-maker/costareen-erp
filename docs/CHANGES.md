@@ -5792,3 +5792,12 @@ with `erpSocialFlowDone` (JPEG/PNG/WebP, 5 KB-8 MB; or `failed`). `tools/flowpic
 does the calls; a desk makes the picture in Flow by hand (slow, Reelovio rules). Not finished in 3 days -> failed.
 Words-alone pictures no longer need ChatGPT (they go to Flow). Tests: socialmake_test section 7 (67 pass), taste_test.
 NOT done: Flow driving itself is by a Claude desk, not unattended; live release waits for the owner's yes.
+
+## fence-1 (1 Dec 2026): Doctor desk only in the business that has it
+Owner: "Oliareen's Doctor desk shows in Costareen - a doctor has no work in Costareen; one business's feature must not join another."
+- `handlers/apps.js`: `BIZ_ONLY = ['clinic']` - such an app opens only where business_config `app_on_clinic` = '1'
+  (`appIsOff` and the hello menu state), whatever the provider switch or the owner's "Only me" access.
+- `clinic.js` / `clinicrx.js` gates: no provider (platform admin) bypass any more.
+- Page clinic-1 block: the menu item follows `ME.apps.off` only (no `ME.platform` bypass).
+- Migration `198_clinic_fence.sql`: every business that already has a doctor gets `app_on_clinic` = '1' (live Oliareen, dev Oliareen demo).
+- Tests: clinic 71+ (3 fence checks), clinicrx 17, apps 51, wanumbers 26 pass.

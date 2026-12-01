@@ -7,6 +7,7 @@ const un = (x) => (x && x.ok && 'result' in x ? x.result : x);
 const owner = async (n, a) => un(await owner0(n, a)), mgr = async (n, a) => un(await mgr0(n, a)), sales = async (n, a) => un(await sales0(n, a));
 
 await sql`insert into erp_app_flags (key, enabled) values ('clinic', true) on conflict (key) do update set enabled = true`;
+await sql`insert into business_config (business_id, key, value) values (${FIX.B}, 'app_on_clinic', '1') on conflict (business_id, key) do update set value = '1'`;   // fence-1
 const D = (await owner('erpClinicDoctorSave', [{ name: 'Demo Doctor', title: 'Aesthetic Dermatologist · MBBS, DDV (UK), MPH · Diploma in Cosmetic Gynaecology (UAE)', regNo: 'A-000001', phone: '01711000001', fee: 0, slotMin: 10 }])).id;
 await owner('erpClinicHoursSave', [{ doctorId: D, hours: [0, 1, 2, 3, 4, 5, 6].map((w) => ({ weekday: w, from: '00:00', to: '23:50' })) }]);
 const P = (await mgr('erpClinicPatientSave', [{ name: 'Demo Patient One', phone: '01712000001', age: 15, gender: 'f', concern: 'Bums and acne on face', since: '3 months', consent: true }])).id;

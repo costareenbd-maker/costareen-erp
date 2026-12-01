@@ -92,8 +92,18 @@ export async function labsOpen(deps, sql, biz, s) {
   } catch (_) { /* no answer = closed */ }
   return false;
 }
+/** fence-1 (owner 1 Dec 2026: "Oliareen's Doctor desk shows in Costareen - one business's feature must not join another"):
+ *  apps made for one kind of business open ONLY in a business that switched them on (business_config 'app_on_<key>' = '1'),
+ *  whatever the provider's switch or the owner's "Only me" access. Oliareen has app_on_clinic; Costareen has not. */
+export const BIZ_ONLY = ['clinic'];
+export async function bizHasApp(sql, biz, key) {
+  if (!biz) return false;
+  try { const r = await sql`select value from business_config where business_id = ${biz} and key = ${'app_on_' + key}`; return !!r[0] && str(r[0].value) === '1'; }
+  catch (_) { return false; }
+}
 /** leads-1: is an app switched off by the provider (an "Only me" app until its flag row says enabled)? */
 export async function appIsOff(deps, sql, key, ctx) {
+  if (BIZ_ONLY.includes(key) && !(ctx && await bizHasApp(sql, ctx.biz, key))) return true;   // fence-1
   const off = await offMap(deps, sql);
   if (off[key] && ctx && LABS_KEYS.includes(key) && await labsOpen(deps, sql, ctx.biz, ctx.s)) return false;
   return !!off[key];
@@ -126,6 +136,7 @@ export async function appsState(deps, sql, biz, getCfg, s) {
   const offM = await offMap(deps, sql);
   if (s && await labsOpen(deps, sql, biz, s)) for (const k of LABS_KEYS) delete offM[k];
   if (offM.inbox && await hasInboxPlan(sql, biz)) delete offM.inbox;
+  for (const k of BIZ_ONLY) { let v = ''; try { v = str(await getCfg('app_on_' + k)); } catch (_) { v = ''; } if (v !== '1') offM[k] = true; }   // fence-1
   const off = Object.keys(offM).concat(Object.keys(await menuOffAll(deps, sql)));   // a screen the provider took out is gone everywhere
   let modes = {};
   try { modes = parseModes(await getCfg('apps_menu'), await getCfg('apps_hidden')); } catch (_) { modes = {}; }

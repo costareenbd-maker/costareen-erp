@@ -33,8 +33,16 @@ const in2 = cl.dhaka(new Date(Date.now() + 2 * 864e5)).day;
 
 // ---- the gate
 let r = await mgr('erpClinic', []);
-check('refused while the Doctor desk is off', r && r.error && /চালু হয়নি/.test(r.error), r);
+check('refused while the Doctor desk is off', r && r.error && /ডাক্তার ডেস্ক নেই/.test(r.error), r);
 await sql`insert into erp_app_flags (key, enabled) values ('clinic', true) on conflict (key) do update set enabled = true`;
+// fence-1 (1 Dec 2026): the provider's switch alone does not open it - only a business with app_on_clinic = '1' has it
+r = await owner('erpClinic', []);
+check('fence: provider switch on, business not switched on -> refused even for the owner', r && r.error && /ডাক্তার ডেস্ক নেই/.test(r.error), r);
+let h = await owner0('erpHello', []);
+check('fence: hello lists clinic as off for a business without it', h.ok && h.result.apps && h.result.apps.off.includes('clinic'), h.result && h.result.apps);
+await sql`insert into business_config (business_id, key, value) values (${FIX.B}, 'app_on_clinic', '1') on conflict (business_id, key) do update set value = '1'`;
+h = await owner0('erpHello', []);
+check('fence: hello opens clinic once the business has it', h.ok && h.result.apps && !h.result.apps.off.includes('clinic'), h.result && h.result.apps);
 r = await sales('erpClinic', []);
 check('a salesperson cannot open it', r && r.error, r);
 r = await mgr('erpClinic', []);

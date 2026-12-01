@@ -83,7 +83,7 @@ async function bizOn(ctx) {
 }
 async function gate(ctx) {
   if (!roleAtLeast(ctx.s.role, 'manager')) throw new Error('ডাক্তার ডেস্ক ম্যানেজার বা মালিক খুলতে পারেন।');
-  if (!(await platformAdmin(ctx)) && !(await bizOn(ctx))) throw new Error('এই ব্যবসায় ডাক্তার ডেস্ক এখনো চালু হয়নি।');
+  if (!(await bizOn(ctx))) throw new Error('এই ব্যবসায় ডাক্তার ডেস্ক নেই। এটা শুধু যে ব্যবসায় চালু করা হয়েছে সেখানে।');   // fence-1: no provider bypass
 }
 export async function settings(ctx) {
   let o = {};

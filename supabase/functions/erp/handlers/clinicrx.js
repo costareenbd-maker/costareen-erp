@@ -36,7 +36,7 @@ async function gate(ctx) {
   if (!roleAtLeast(ctx.s.role, 'manager')) throw new Error('প্রেসক্রিপশন ম্যানেজার বা মালিক লিখতে পারেন।');
   let on = false;
   try { on = !(await appIsOff(ctx.deps, ctx.sql, 'clinic', { biz: ctx.biz, s: { role: 'owner' } })); } catch (_) { on = false; }
-  if (!on && !(await platformAdmin(ctx))) throw new Error('এই ব্যবসায় ডাক্তার ডেস্ক এখনো চালু হয়নি।');
+  if (!on) throw new Error('এই ব্যবসায় ডাক্তার ডেস্ক নেই। এটা শুধু যে ব্যবসায় চালু করা হয়েছে সেখানে।');   // fence-1: no provider bypass
 }
 const byName = (ctx) => str(ctx.s && (ctx.s.name || ctx.s.email)) || 'টিম';
 

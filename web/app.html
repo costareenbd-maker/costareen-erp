@@ -70927,7 +70927,7 @@ html[data-theme="dark"] .dk{--dk-ink:#ECEDF0;--dk-ink2:#C3C7CF;--dk-ink3:#9EA4AE
   var MON = ['জানুয়ারি', 'ফেব্রুয়ারি', 'মার্চ', 'এপ্রিল', 'মে', 'জুন', 'জুলাই', 'আগস্ট', 'সেপ্টেম্বর', 'অক্টোবর', 'নভেম্বর', 'ডিসেম্বর'];
   var ST = { requested: 'ডাক্তারের উত্তরের অপেক্ষায়', confirmed: 'পাকা', done: 'দেখা হয়েছে', no_show: 'রোগী আসেননি', cancelled: 'বাতিল', declined: 'ডাক্তার পারবেন না', expired: 'সময় পার, ছাড়া হয়েছে' };
   var errOf = function (e) { return (e && e.message) || String(e); };
-  function on() { if (!ME || !ME.role) return false; var a = ME.apps || {}; return !!ME.platform || (a.off || []).indexOf('clinic') < 0; }
+  function on() { if (!ME || !ME.role) return false; var a = ME.apps || {}; return (a.off || []).indexOf('clinic') < 0; }   // fence-1: only where this business has the Doctor desk, even for the provider
   function canAct() { return !!(ME && (ME.role === 'manager' || ME.role === 'shareholder' || ME.role === 'owner')); }
   // Dhaka helpers (the page shows Dhaka time; the server keeps UTC)
   function dk(t) { var u = new Date(new Date(t).getTime() + 6 * 3600e3); return { day: u.toISOString().slice(0, 10), min: u.getUTCHours() * 60 + u.getUTCMinutes(), wd: u.getUTCDay() }; }
