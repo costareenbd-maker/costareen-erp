@@ -5781,3 +5781,14 @@ our desk."
     characters, safe fallback). Re-render of the TEST project (job 4, content_videos 102, no draft, not posted): card 2 lines,
     "অলিয়ারিন ফলো করুন" fully visible. Frames .impeccable/mocks/studio-manual-2026-11-29/endcard-before.jpg / endcard-after.jpg /
     endcard-after-last.jpg. The shared biz-house template (Composition.tsx) is unchanged: other desks keep their own closers.
+
+## flowpic-1 (1 Dec 2026): pictures without ChatGPT - Gemini, else Flow on the owner's PC
+Owner: "no ChatGPT any more; pictures by Gemini if possible, else Veo/Flow from the PC". The gateway refuses ChatGPT
+pictures (nogpt-1) and both Gemini API keys have picture quota 0 (free tier). Now `erpSocialAiPhoto` and the ad photo
+of the day try ChatGPT (if a gateway still answers), then Gemini, and otherwise queue the picture as status `rendering`,
+job `flow` (prompt + taste kept in meta). The page shows "Waiting: made in Flow on the PC" and does not poll for it.
+The owner's PC reads the queue with `erpSocialFlowJobs` (shareholder+, product photo as data) and sends the file back
+with `erpSocialFlowDone` (JPEG/PNG/WebP, 5 KB-8 MB; or `failed`). `tools/flowpic.py fetch|send|fail|list [--dev]`
+does the calls; a desk makes the picture in Flow by hand (slow, Reelovio rules). Not finished in 3 days -> failed.
+Words-alone pictures no longer need ChatGPT (they go to Flow). Tests: socialmake_test section 7 (67 pass), taste_test.
+NOT done: Flow driving itself is by a Claude desk, not unattended; live release waits for the owner's yes.

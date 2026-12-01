@@ -306,7 +306,7 @@ export async function erpSocialAssets(ctx) {
   const out = [];
   for (const r of rows) { const v = view(r); if (r.status === 'ready') { try { v.url = await fileUrl(ctx, 'social', r.file.replace(/^social\//, '')); } catch (_) { v.url = ''; } } out.push(v); }
   const pics = (await ctx.tx`select count(*)::int n, count(*) filter (where coalesce(photo, '') <> '' or coalesce(image_link, '') <> '')::int with_pic from products where business_id = ${ctx.biz}`)[0];
-  return { assets: out, templates: { card: CARD_TEMPLATES, video: VIDEO_TEMPLATES, scenes: Object.keys(SCENES) }, rendering: out.filter((a) => a.status === 'rendering').length, products: pics.n, withPicture: pics.with_pic, website: await storeKind(ctx),
+  return { assets: out, templates: { card: CARD_TEMPLATES, video: VIDEO_TEMPLATES, scenes: Object.keys(SCENES) }, rendering: out.filter((a) => a.status === 'rendering' && a.job !== 'flow').length, products: pics.n, withPicture: pics.with_pic, website: await storeKind(ctx),
            render: !!(ctx.deps.render && ctx.deps.render.url && ctx.deps.render.key) };
 }
 async function shopName(ctx) { return str(((await ctx.tx`select name from businesses where id = ${ctx.biz}`)[0] || {}).name) || 'Shop'; }
@@ -390,16 +390,32 @@ export async function erpSocialAiPhoto(ctx, payload) {
   else if (str(p.file)) { src = await fileData(ctx, p.file); name = str(p.name) || 'picture'; }
   // ad-photo-1: with the owner's instructions alone (no product, no picture) ChatGPT draws the whole picture
   if (!src && !str(p.notes)) throw new Error('Choose a product with a photo, or a picture, or write what the picture should show.');
-  const g = p.engine === 'gemini' ? null : await gptImager(ctx);
+  const g = p.engine === 'gemini' || p.engine === 'flow' ? null : await gptImager(ctx);
+  await allowance(ctx, 1);
+  const title = (name || 'Picture') + ' · ' + scene;
   if (g) {
-    await allowance(ctx, 1);
-    try { return { asset: await gptPhotoJob(ctx, g, { src, prompt: photoPrompt(scene, p.notes, !!src), scene, sku, title: (name || 'Picture') + ' · ' + scene, meta: p.meta }) }; }
-    catch (e) { if (!src) throw e; /* Gemini below */ }
+    try { return { asset: await gptPhotoJob(ctx, g, { src, prompt: photoPrompt(scene, p.notes, !!src), scene, sku, title, meta: p.meta }) }; }
+    catch (_) { /* no ChatGPT plan any more (nogpt-1): Gemini, then Flow on the PC */ }
   }
-  if (!src) throw new Error('A picture from words alone needs ChatGPT (the own server under Settings > AI models).');
+  // flowpic-1 (owner 1 Dec 2026): Gemini when it can draw, else the picture waits for Flow on the owner's PC
+  if (src && p.engine !== 'flow') { try { return { asset: await geminiPhoto(ctx, { src, scene, notes: p.notes, sku, name }) }; } catch (_) { /* Flow below */ } }
+  return { asset: await flowPhotoJob(ctx, { src, prompt: photoPrompt(scene, p.notes, !!src), scene, sku, title, meta: p.meta }) };
+}
+/** flowpic-1: a picture that waits for Flow (Nano Banana) on the owner's PC; the PC fetches it (erpSocialFlowJobs) and sends the file back (erpSocialFlowDone). */
+async function flowPhotoJob(ctx, { src, prompt, scene, sku, title, meta }) {
+  const taste = await tasteText(ctx, 'photo');
+  if (taste) prompt = prompt + '\n' + taste;
+  const fname = 'ai-' + scene + '-' + stamp(ctx) + '.jpg';
+  const r = (await ctx.tx`insert into social_assets (business_id, kind, template, sku, title, file, status, job, meta, cost_bdt, created_by)
+                          values (${ctx.biz}, 'image', ${'ai:' + scene}, ${str(sku) || null}, ${str(title).slice(0, 120)}, ${'social/' + fname}, 'rendering', 'flow',
+                                  ${ctx.tx.json({ scene, model: 'flow', engine: 'flow', prompt: str(prompt).slice(0, 3000), withRef: !!src, ...(meta || {}) })}, 0, ${ctx.s.name}) returning *`)[0];
+  return view(r);
+}
+/** Gemini picture from the product photo; throws when Google gives no picture (a key without billing has quota 0). */
+async function geminiPhoto(ctx, { src, scene, notes, sku, name }) {
   const key = (await aiKey(ctx)).key;
   if (!key) throw new Error('The AI is not set up on this server (no AI key).');
-  if (!g) await allowance(ctx, 1);
+  const p = { notes };
   const mime = (/^data:([^;]+)/.exec(src) || [])[1] || 'image/jpeg', data = src.replace(/^data:[^,]*,/, '');
   const prompt = 'Place this exact product ' + SCENES[scene] + '. Keep the product exactly as photographed: same shape, colours, label and text on it; do not add any text, logos or watermarks; photorealistic, sharp, square framing, the product fills about half of the frame.' + (str(p.notes) ? ' ' + str(p.notes).slice(0, 300) : '');
   const tasteG = await tasteText(ctx, 'photo');
@@ -422,7 +438,7 @@ export async function erpSocialAiPhoto(ctx, payload) {
     await saveFile(ctx, 'social', fname, bytes, outMime);
     const u = j.usageMetadata || {};
     await logWork(ctx, 'ai-photo', model, num(u.promptTokenCount), num(u.candidatesTokenCount), 5);
-    return { asset: await keep(ctx, 'image', 'ai:' + scene, sku, name + ' · ' + scene, fname, { scene, model, width: 1024, height: 1024 }, 5) };
+    return keep(ctx, 'image', 'ai:' + scene, sku, name + ' · ' + scene, fname, { scene, model, width: 1024, height: 1024 }, 5);
   }
   if (/429/.test(last) && !/200/.test(last)) throw new Error('The AI key has no picture quota: Google gives image generation only to keys with billing switched on (Platform → AI reader). Cards and reels still work.');
   throw new Error('The image model gave no picture. ' + last);
@@ -614,7 +630,6 @@ async function dailyCandidates(ctx, done) {
 /** One ad photo now: the next product, its text, its picture job. Returns {sku, asset} or {allDone}. */
 async function adDailyMake(ctx, s) {
   const g = await gptImager(ctx);
-  if (!g) throw new Error('The daily ad photo needs ChatGPT: the own server under Settings > AI models.');
   const next = (await dailyCandidates(ctx, s.done))[0];
   if (!next) return { allDone: true };
   const x = await productWithPhoto(ctx, next.sku);
@@ -634,7 +649,12 @@ async function adDailyMake(ctx, s) {
   } catch (_) { plan = {}; }
   const scene = SCENES[str(plan.scene)] ? str(plan.scene) : 'minimal';
   const meta = { daily: true, caption: str(plan.caption).slice(0, 1200), hook: str(plan.hook).slice(0, 200), why: str(plan.why).slice(0, 300), direction: str(plan.direction).slice(0, 300) };
-  const asset = await gptPhotoJob(ctx, g, { src: x.photo, prompt: photoPrompt(scene, meta.direction, true), scene, sku: x.sku, title: x.name + ' · ad of the day', meta });
+  const job = { src: x.photo, prompt: photoPrompt(scene, meta.direction, true), scene, sku: x.sku, title: x.name + ' · ad of the day', meta };
+  // flowpic-1: ChatGPT if it still answers, else Gemini, else the picture waits for Flow on the PC
+  let asset = null;
+  if (g) { try { asset = await gptPhotoJob(ctx, g, job); } catch (_) { asset = null; } }
+  if (!asset) { try { asset = await geminiPhoto(ctx, { src: x.photo, scene, notes: meta.direction, sku: x.sku, name: x.name }); await ctx.tx`update social_assets set meta = meta || ${ctx.tx.json(meta)} where id = ${asset.id}`; asset.meta = { ...(asset.meta || {}), ...meta }; } catch (_) { asset = null; } }
+  if (!asset) asset = await flowPhotoJob(ctx, job);
   s.done.push(x.sku);
   return { sku: x.sku, asset };
 }
@@ -697,7 +717,10 @@ export async function assetsTick(ctx) {
     if (!last || new Date(last).getTime() < ctx.now.getTime() - 24 * 3600e3) { await learnTick(ctx); await setConfig(ctx, 'social_learn_at', ctx.now.toISOString()); }
   } catch (_) { /* next time */ }
   try { out.daily = await adDailyTick(ctx); } catch (e) { out.daily = 'failed: ' + str(e && e.message).slice(0, 120); }
-  const rows = await ctx.tx`select * from social_assets where business_id = ${ctx.biz} and status = 'rendering' order by created_at limit 10`;
+  // flowpic-1: pictures waiting for Flow on the PC are given up after 3 days
+  out.failed += (await ctx.tx`update social_assets set status = 'failed', error = 'Flow on the PC did not make it in 3 days.', updated_at = now()
+                               where business_id = ${ctx.biz} and status = 'rendering' and job = 'flow' and created_at < ${new Date(ctx.now.getTime() - 72 * 3600e3)} returning id`).length;
+  const rows = await ctx.tx`select * from social_assets where business_id = ${ctx.biz} and status = 'rendering' and coalesce(job, '') <> 'flow' order by created_at limit 10`;
   let g;
   for (const a of rows) {
     let j;
@@ -722,4 +745,39 @@ export async function assetsTick(ctx) {
   return out;
 }
 
-export const HANDLERS = { erpAdDaily, erpSocialAssets, erpSocialCard, erpSocialAiPhoto, erpSocialScript, erpSocialVideo, erpSocialAssetAct, erpSocialClipRequest, erpSocialWebPhotos, erpSocialAiModels, erpSocialRules, erpSocialPexels, erpSocialInspo, erpSocialLearn };
+// ------------------------------------------------------------------ flowpic-1: the PC makes waiting pictures in Flow
+/** The PC: pictures waiting for Flow, oldest first, with the product photo (data URL) and the prompt. */
+export async function erpSocialFlowJobs(ctx, payload) {
+  if (!roleAtLeast(ctx.s.role, 'shareholder')) throw new Error('Owner only.');
+  const lim = Math.max(1, Math.min(5, num((payload || {}).limit) || 2));
+  const rows = await ctx.tx`select * from social_assets where business_id = ${ctx.biz} and status = 'rendering' and job = 'flow' order by created_at limit ${lim}`;
+  const out = [];
+  for (const r of rows) {
+    const m = r.meta || {};
+    let photo = '', name = '';
+    if (r.sku && m.withRef !== false) { try { const x = await productWithPhoto(ctx, r.sku); photo = x.photo || ''; name = x.name; } catch (_) { photo = ''; } }
+    out.push({ id: r.id, sku: str(r.sku), name, title: str(r.title), scene: str(m.scene), prompt: str(m.prompt), caption: str(m.caption), photo, created: formatDate(new Date(r.created_at), 'yyyy-MM-dd HH:mm') });
+  }
+  return { jobs: out, shop: await shopName(ctx) };
+}
+/** The PC: the finished picture ({id, data: base64 or data URL}) or {id, failed: reason}. */
+export async function erpSocialFlowDone(ctx, payload) {
+  if (!roleAtLeast(ctx.s.role, 'shareholder')) throw new Error('Owner only.');
+  const p = payload || {};
+  const a = (await ctx.tx`select * from social_assets where business_id = ${ctx.biz} and id = ${str(p.id)} and job = 'flow'`)[0];
+  if (!a) throw new Error('That picture is not waiting for Flow.');
+  if (a.status !== 'rendering') return { ok: true, already: a.status };
+  if (str(p.failed)) { await ctx.tx`update social_assets set status = 'failed', error = ${('Flow: ' + str(p.failed)).slice(0, 300)}, updated_at = now() where id = ${a.id}`; return { ok: true, failed: true }; }
+  const data = str(p.data);
+  const mime = (/^data:([^;]+)/.exec(data) || [])[1] || 'image/jpeg';
+  if (!/^image\/(jpeg|png|webp)$/.test(mime)) throw new Error('Send a JPEG, PNG or WebP picture.');
+  const bytes = b64decode(data);
+  if (bytes.length < 5000 || bytes.length > 8e6) throw new Error('The picture is too small or too big.');
+  const fname = str(a.file).replace(/^social\//, '').replace(/\.(jpg|png|webp)$/i, '') + (mime === 'image/png' ? '.png' : mime === 'image/webp' ? '.webp' : '.jpg');
+  await saveFile(ctx, 'social', fname, bytes, mime);
+  await logWork(ctx, 'ai-photo', 'flow', 0, 0, 0);
+  const r = (await ctx.tx`update social_assets set status = 'ready', file = ${'social/' + fname}, error = null, meta = meta || ${ctx.tx.json({ bytes: bytes.length, model: str(p.model).slice(0, 40) || 'flow' })}, updated_at = now() where id = ${a.id} returning *`)[0];
+  return { ok: true, asset: view(r) };
+}
+
+export const HANDLERS = { erpSocialFlowJobs, erpSocialFlowDone, erpAdDaily,erpSocialAssets, erpSocialCard, erpSocialAiPhoto, erpSocialScript, erpSocialVideo, erpSocialAssetAct, erpSocialClipRequest, erpSocialWebPhotos, erpSocialAiModels, erpSocialRules, erpSocialPexels, erpSocialInspo, erpSocialLearn };

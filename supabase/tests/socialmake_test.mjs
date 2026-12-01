@@ -24,9 +24,11 @@ web.on(/render\.test\/render/, (url, opts) => {
   return { status: 404, body: {} };
 });
 let script = null;
+let gemImg429 = false;   // flowpic-1: a key without billing gets no pictures
 web.on(/generativelanguage\.googleapis\.com/, (url, opts) => {
   const body = JSON.parse(opts.body);
   if (/flash-image/.test(url)) {
+    if (gemImg429) return { status: 429, body: { error: { message: 'quota 0' } } };
     const sent = body.contents[0].parts.find((p) => p.inline_data);
     return { status: 200, body: { candidates: [{ content: { parts: [{ inlineData: { mimeType: 'image/png', data: PNG.toString('base64') } }] } }], usageMetadata: { promptTokenCount: 1500, candidatesTokenCount: 1300 }, sentMime: sent && sent.inline_data.mime_type } };
   }
@@ -133,10 +135,11 @@ check('the clip request: a Notifications task for staff', r.ok && /10-second/.te
 check('the other business has nothing', (await sql`select count(*)::int n from social_assets where business_id = ${FIX.B2}`)[0].n === 0);
 
 // ---- 6. ad-photo-1: pictures by ChatGPT through the own-server gateway (a job), and the ad photo of the day
-const gw = []; let gwState = 'working', gwChat = null;
+const gw = []; let gwState = 'working', gwChat = null, gwDown = false;
 web.on(/gw\.test\/v1/, (url, opts) => {
   const body = opts.body ? JSON.parse(opts.body) : null;
   gw.push({ url, method: opts.method, auth: opts.headers && (opts.headers.authorization || opts.headers.Authorization), body });
+  if (gwDown && /\/images\/jobs/.test(url)) return { status: 503, body: { error: { message: 'ChatGPT pictures are off' } } };
   if (/\/images\/jobs$/.test(url)) return { status: 200, body: { id: 'f'.repeat(32), state: 'queued' } };
   if (/\/images\/jobs\//.test(url)) return { status: 200, body: { state: gwState, error: gwState === 'failed' ? 'Codex usage limit reached' : '', bytes: 98765, width: 1024, height: 1024, revisedPrompt: 'a quiet photo' } };
   if (/chat\/completions$/.test(url)) return { status: 200, body: { choices: [{ message: { role: 'assistant', content: JSON.stringify(gwChat || { scene: 'minimal', direction: 'morning light from the left', caption: 'কালো PLA, ৳১৬০০।\nইনবক্স করুন।', hook: 'কালো PLA', why: 'simple' }) } }], usage: { prompt_tokens: 10, completion_tokens: 10 } } };
@@ -194,6 +197,48 @@ check('the screen says so', r.ok && r.result.allDone && r.result.done === 1 && r
 r = await owner('erpAdDaily', [{ restart: true, now: true }]);
 check('start again + make one now: a picture at once', r.ok && r.result.made && r.result.made.status === 'rendering' && !r.result.allDone, r);
 check('the other business has no daily setting', (await sql`select count(*)::int n from business_config where business_id = ${FIX.B2} and key = 'ad_daily'`)[0].n === 0);
+// ---- 7. flowpic-1 (1 Dec 2026, no ChatGPT plan): ChatGPT refuses -> Gemini -> else the picture waits for Flow on the PC
+gwDown = true; gemImg429 = true;
+r = await sales('erpSocialAiPhoto', [{ sku: PLA, scene: 'desk', notes: 'warm light' }]);
+const fl = r.ok && r.result.asset;
+check('flowpic-1: no ChatGPT and no Gemini picture -> the picture waits for Flow (rendering, job flow, prompt kept)', fl && fl.status === 'rendering' && fl.job === 'flow' && fl.meta.engine === 'flow' && /real photo taken by a person/.test(fl.meta.prompt) && /warm light/.test(fl.meta.prompt) && fl.meta.withRef === true, r);
+r = await sales('erpSocialAssets', [{}]);
+check('…the page does not keep polling for it (not counted as rendering)', r.ok && r.result.assets.some((x) => x.id === fl.id) && r.result.rendering === r.result.assets.filter((x) => x.status === 'rendering' && x.job !== 'flow').length, r.result && r.result.rendering);
+r = await sales('erpSocialAiPhoto', [{ notes: 'an empty maker desk at dawn' }]);
+check('…words alone wait for Flow too (no product photo)', r.ok && r.result.asset.job === 'flow' && r.result.asset.meta.withRef === false, r);
+const flWords = r.result.asset;
+t = await asB((ctx) => sm.assetsTick(ctx));
+check('…the timer leaves Flow pictures alone', (await sql`select count(*)::int n from social_assets where business_id = ${FIX.B} and status = 'rendering' and job = 'flow'`)[0].n === 2, t);
+r = await sales('erpSocialFlowJobs', [{}]);
+check('…only the owner\'s PC reads the Flow list', !r.ok, r);
+r = await owner('erpSocialFlowJobs', [{ limit: 5 }]);
+const fj = r.ok && r.result.jobs.find((x) => x.id === fl.id);
+check('…the list: oldest first, the product photo as data, the prompt', fj && fj.sku === PLA && /^data:image\/jpeg;base64,/.test(fj.photo) && /warm light/.test(fj.prompt) && r.result.jobs.length === 2 && r.result.jobs[0].id === fl.id, r);
+r = await owner('erpSocialFlowDone', [{ id: fl.id, data: 'data:image/jpeg;base64,' + Buffer.alloc(100, 1).toString('base64') }]);
+check('…a tiny file is refused', !r.ok && /too small/.test(r.error), r);
+r = await owner('erpSocialFlowDone', [{ id: fl.id, data: 'data:text/html;base64,' + Buffer.alloc(9000, 1).toString('base64') }]);
+check('…only a picture is taken', !r.ok && /JPEG/.test(r.error), r);
+const JPG = Buffer.concat([Buffer.from('\xff\xd8\xff', 'latin1'), Buffer.alloc(9000, 7)]);
+r = await owner('erpSocialFlowDone', [{ id: fl.id, data: 'data:image/jpeg;base64,' + JPG.toString('base64'), model: 'nano-banana' }]);
+check('…the finished picture: saved, ready, model kept', r.ok && r.result.asset.status === 'ready' && r.result.asset.meta.model === 'nano-banana' && r.result.asset.meta.bytes === JPG.length, r);
+r = await sales('erpSocialAssets', [{}]);
+check('…and shows with a link', r.result.assets.some((x) => x.id === fl.id && x.status === 'ready' && x.url), r.result.assets.find((x) => x.id === fl.id));
+r = await owner('erpSocialFlowDone', [{ id: fl.id, data: 'data:image/jpeg;base64,' + JPG.toString('base64') }]);
+check('…sending it twice does nothing', r.ok && r.result.already === 'ready', r);
+r = await owner('erpSocialFlowDone', [{ id: flWords.id, failed: 'Flow refused the words' }]);
+check('…the PC can say it could not', r.ok && (await sql`select status, error from social_assets where id = ${flWords.id}`)[0].error === 'Flow: Flow refused the words', r);
+// the ad photo of the day: no ChatGPT -> Gemini when it draws, else Flow; the post text kept either way
+await owner('erpAiBrainSet', [{ routes: { default: { provider: 'custom', model: 'gpt-5.6-luna' }, cheap: [] } }]);
+r = await owner('erpAdDaily', [{ restart: true, now: true }]);
+check('flowpic-1: the daily ad photo without ChatGPT or Gemini waits for Flow with its post text', r.ok && r.result.made && r.result.made.job === 'flow' && /ইনবক্স/.test(r.result.made.meta.caption) && r.result.made.meta.daily === true, r);
+gemImg429 = false;
+r = await owner('erpAdDaily', [{ restart: true, now: true }]);
+check('…with Gemini drawing again it is made by Gemini at once, post text kept', r.ok && r.result.made && r.result.made.status === 'ready' && /ইনবক্স/.test(r.result.made.meta.caption), r);
+await sql`update social_assets set created_at = now() - interval '4 days' where business_id = ${FIX.B} and job = 'flow' and status = 'rendering'`;
+t = await asB((ctx) => sm.assetsTick(ctx));
+check('…a Flow picture not made in 3 days is given up with a reason', t.failed >= 1 && (await sql`select count(*)::int n from social_assets where business_id = ${FIX.B} and job = 'flow' and status = 'failed' and error like 'Flow on the PC%'`)[0].n === 1, t);
+check('…the other business has no Flow pictures', (await sql`select count(*)::int n from social_assets where business_id = ${FIX.B2} and job = 'flow'`)[0].n === 0);
+gwDown = false;
 await sql`delete from erp_provider_secrets where key in ('CUSTOM_AI_KEY', 'CUSTOM_AI_BASE')`;
 
 await done();

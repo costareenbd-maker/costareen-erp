@@ -38469,7 +38469,7 @@ function cfMakeHtml() {
 }
 function cfItemHtml(a) {
   var pv = a.status === 'ready' ? (a.kind === 'video' ? '<video src="' + esc(a.url) + '" controls preload="metadata" playsinline></video>' : '<img src="' + esc(a.url) + '" alt="" loading="lazy">')
-    : a.status === 'rendering' ? '<span><span class="cf-spin"></span>Rendering…</span>' : '<span style="color:var(--critical);padding:8px;text-align:center">' + esc(a.error || 'Failed') + '</span>';
+    : a.status === 'rendering' && a.job === 'flow' ? '<span style="padding:8px;text-align:center">Waiting: made in Flow on the PC (within a day)</span>' : a.status === 'rendering' ? '<span><span class="cf-spin"></span>Rendering…</span>' : '<span style="color:var(--critical);padding:8px;text-align:center">' + esc(a.error || 'Failed') + '</span>';
   var tall = a.kind === 'video' && a.meta && a.meta.height > a.meta.width;
   return '<div class="cf-item"><div class="pv' + (tall ? ' tall' : '') + '">' + pv + '</div><div class="tx"><b>' + esc(a.title || a.template) + '</b>' + esc(a.kind === 'video' ? CF_VIDEO[a.template] || a.template : a.template.indexOf('ai:') === 0 ? 'AI · ' + (CF_SCENE[a.template.slice(3)] || a.template.slice(3)) : CF_CARD[a.template] || a.template) +
     (a.meta && a.meta.seconds ? ' · ' + a.meta.seconds + ' s' : '') + (a.meta && a.meta.voice ? ' · voice' : '') + (a.meta && a.meta.captions ? ' · captions' : '') + (a.meta && a.meta.warn ? ' · <span style="color:var(--critical)">' + esc(a.meta.warn) + '</span>' : '') + (a.cost ? ' · ৳' + fmt(a.cost) : '') + '<br><span class="sku">' + esc(a.created) + ' · ' + esc(a.createdBy) + '</span></div>' +
@@ -38508,7 +38508,7 @@ function cfKeep() {
 document.addEventListener('click', function (ev) {
   var t = ev.target && ev.target.closest ? ev.target.closest('[data-cf]') : null; if (!t) return;
   var k = t.getAttribute('data-cf'), fail = function (e) { CF.busy = false; repaint(); toast(esc((e && e.message) || e), true, 9000); };
-  var added = function (r) { CF.busy = false; if (r && r.asset) { CF.data.assets.unshift(r.asset); if (r.asset.status === 'rendering') { CF.data.rendering = (CF.data.rendering || 0) + 1; cfWatch(); } } repaint(); };
+  var added = function (r) { CF.busy = false; if (r && r.asset) { CF.data.assets.unshift(r.asset); if (r.asset.status === 'rendering' && r.asset.job !== 'flow') { CF.data.rendering = (CF.data.rendering || 0) + 1; cfWatch(); } } repaint(); };
   if (k === 'new') { cfKeep(); var kind = t.getAttribute('data-k'); CF.make = kind === 'card' ? { kind: 'card', template: 'clean', format: 'square' } : kind === 'ai' ? { kind: 'ai', scene: 'desk' } : { kind: 'video', template: 'spin', format: 'story', voice: true, media: [] }; repaint(); var f = el('cf_form'); if (f) f.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
   if (k === 'close') { CF.make = null; repaint(); return; }
   if (k === 'template' || k === 'scene' || k === 'format') { cfKeep(); CF.make[k] = t.getAttribute('data-k'); if (k === 'template') CF.make.script = null; repaint(); return; }
@@ -38516,7 +38516,7 @@ document.addEventListener('click', function (ev) {
   if (k === 'card') { cfKeep(); var m = CF.make; if (!m.sku) { toast('Choose the product.', true); return; } CF.busy = true; repaint();
     srv('erpSocialCard', [{ template: m.template, sku: m.sku, skus: [m.sku, m.sku2, m.sku3].filter(Boolean), format: m.format, offer: m.offer, headline: m.headline, lang: CF.lang === 'en' ? 'en' : 'bn' }], function (r) { added(r); toast('Card drawn.'); }, fail); return; }
   if (k === 'ai') { cfKeep(); var m2 = CF.make; if (!m2.sku && !m2.notes) { toast('Choose the product, or write what the picture should show.', true); return; } CF.busy = true; repaint();
-    srv('erpSocialAiPhoto', [{ sku: m2.sku, scene: m2.scene, notes: m2.notes }], function (r) { added(r); toast(r.asset && r.asset.status === 'rendering' ? 'ChatGPT is making the photo - it shows here in about a minute.' : 'Photo made.'); }, fail); return; }
+    srv('erpSocialAiPhoto', [{ sku: m2.sku, scene: m2.scene, notes: m2.notes }], function (r) { added(r); toast(r.asset && r.asset.job === 'flow' ? 'Waiting for Flow on the PC - the picture shows here within a day.' : r.asset && r.asset.status === 'rendering' ? 'The photo is being made - it shows here in about a minute.' : 'Photo made.'); }, fail); return; }
   if (k === 'script') { cfKeep(); var m3 = CF.make; if (!m3.sku) { toast('Choose the product.', true); return; } CF.busy = true; m3.step = 'script'; repaint();
     srv('erpSocialScript', [{ template: m3.template, sku: m3.sku, lang: CF.lang, notes: m3.notes }], function (r) { CF.busy = false; m3.script = r.script; repaint(); }, fail); return; }
   if (k === 'video') { cfKeep(); var m4 = CF.make; if (!m4.sku && !(m4.script && m4.script.hook)) { toast('Choose the product.', true); return; } if (m4.template === 'showcase' && !m4.clip) { toast('Upload the clip first.', true); return; } CF.busy = true; m4.step = 'video'; repaint();
