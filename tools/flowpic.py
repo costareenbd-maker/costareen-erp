@@ -1,4 +1,4 @@
-"""flowpic-1 (1 Dec 2026): the PC side of ERP pictures made in Flow (no ChatGPT plan; Gemini API has no picture quota).
+﻿"""flowpic-1 (1 Dec 2026): the PC side of ERP pictures made in Flow (no ChatGPT plan; Gemini API has no picture quota).
 
 The ERP queues a picture (ad photo of the day, Content > AI photo) as status 'rendering', job 'flow' when ChatGPT and
 Gemini cannot draw it. A Claude desk on this PC then:
@@ -9,6 +9,7 @@ Gemini cannot draw it. A Claude desk on this PC then:
      python -I tools/flowpic.py fail <id> "why"  -> tells the ERP it could not be made
   python -I tools/flowpic.py list                 -> what is waiting (no files written)
 
+--biz costareen  = work in that business (the owner key steps in for the call and back to its active business after).
 Target: live by default (erp-api.costareen.com, ERP_OWNER_KEY); --dev = the shared dev project (ERP_DEV_OWNER_KEY).
 Keys come from the environment or deploy/secrets.env; they are never printed.
 """
@@ -16,7 +17,7 @@ import base64, json, os, re, sys, urllib.request, urllib.error
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LIVE = 'https://erp-api.costareen.com/functions/v1/erp'
-DEV = 'https://zukqxkcpmxcogbhkdpyw.supabase.co/functions/v1/erp'
+DEV = 'https://zukqxkcpmxcogbhkdpyw.costareen.com/functions/v1/erp'
 OUT = os.environ.get('FLOWPIC_DIR', 'G:/flow-pics')
 
 
@@ -93,12 +94,7 @@ def cmd_fail(dev, jid, why):
     print('marked failed', jid)
 
 
-if __name__ == '__main__':
-    a = sys.argv[1:]
-    dev = '--dev' in a
-    a = [x for x in a if x != '--dev']
-    if not a:
-        sys.exit(__doc__)
+def run(dev, a):
     if a[0] == 'fetch':
         cmd_fetch(dev, int(a[1]) if len(a) > 1 else 2)
     elif a[0] == 'list':
@@ -109,3 +105,31 @@ if __name__ == '__main__':
         cmd_fail(dev, a[1], ' '.join(a[2:]))
     else:
         sys.exit(__doc__)
+
+
+if __name__ == '__main__':
+    a = sys.argv[1:]
+    dev = '--dev' in a
+    a = [x for x in a if x != '--dev']
+    biz = ''
+    if '--biz' in a:
+        i = a.index('--biz'); biz = (a[i + 1] if i + 1 < len(a) else '').lower(); del a[i:i + 2]
+    if not a:
+        sys.exit(__doc__)
+    if not biz:
+        run(dev, a)
+    else:
+        # the owner key works in its active business; step into the named one for this call only, then step back
+        bz = call(dev, 'erpBusinesses', [])
+        hit = [b for b in bz.get('businesses', []) if biz in str(b.get('name', '')).lower()]
+        if len(hit) != 1:
+            sys.exit('--biz ' + biz + ' matches ' + str(len(hit)) + ' businesses: ' + ', '.join(str(b.get('name')) for b in hit))
+        start = bz.get('active')
+        if start == hit[0]['id']:
+            run(dev, a)
+        else:
+            call(dev, 'erpSetBusiness', [hit[0]['id']])
+            try:
+                run(dev, a)
+            finally:
+                call(dev, 'erpSetBusiness', [start])
