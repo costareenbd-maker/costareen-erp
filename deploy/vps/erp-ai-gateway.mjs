@@ -26,7 +26,16 @@ const CLAUDE = process.env.CLAUDE_BIN || '/usr/bin/claude';
 // accounts, so the old names are read as gpt-5.6-sol
 const MODELS = ['gpt-5.6-sol', 'gpt-5.6-terra', 'gpt-5.6-luna', 'claude-opus', 'claude-sonnet', 'claude-haiku'];
 const GPT_ALIAS = { 'gpt-5.5': 'gpt-5.6-sol', 'gpt-5.4': 'gpt-5.6-sol', 'gpt-5.5-pro': 'gpt-5.6-sol', 'gpt-5.4-mini': 'gpt-5.6-luna', 'gpt': 'gpt-5.6-sol' };
-const CLAUDE_MODEL = { 'claude-opus': process.env.GW_OPUS_MODEL || 'opus', 'claude-sonnet': 'sonnet', 'claude-haiku': 'haiku' };
+// one-claude-1 (OWNER 7 Dec 2026): everything runs on ONE Claude account (abilam, Max); models by job:
+//   chat (customer chatbots: Alvi, Oliareen chat, inbox bots) + message (WhatsApp/text messages) -> Haiku
+//   internal (summaries, ERP assistant, analysis, tags)                                         -> Sonnet
+//   public (anything outsiders see: video, posts, ads, SEO, design, scripts)                     -> Opus 5.5
+// Fable is NEVER used without the owner's word: any fable name is read as Opus unless ALLOW_FABLE=1.
+const ALLOW_FABLE = process.env.ALLOW_FABLE === '1';
+const noFable = (m) => (!ALLOW_FABLE && /fable/i.test(String(m || '')) ? 'opus' : m);
+const CLAUDE_MODEL = { 'claude-opus': noFable(process.env.GW_OPUS_MODEL || 'opus'), 'claude-sonnet': 'sonnet', 'claude-haiku': 'haiku' };
+// a caller may name the job with x-ai-task on the business key too (chat / message -> haiku, internal -> sonnet, public -> opus)
+const BIZ_TASK = { chat: 'claude-haiku', message: 'claude-haiku', 'internal-light': 'claude-haiku', internal: 'claude-sonnet', 'public-light': 'claude-sonnet', public: 'claude-opus' };
 const ALLOW_CLAUDE = process.env.ALLOW_CLAUDE === '1';
 // nogpt-1 (OWNER 1 Dec 2026: "we have no ChatGPT any more; everything, every business, runs on Claude; pictures by Gemini
 // and Veo/Flow"): NO_CHATGPT=1 sends every chat on the business key to Claude (account rotation, photos included;
@@ -131,7 +140,9 @@ const GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-3.8-flash';
 const FREE_URL = process.env.FREE_LLM_URL || 'http://127.0.0.1:3001/v1/chat/completions';
 const FREE_KEY_FILE = process.env.FREE_LLM_KEY_FILE || '/etc/freellmapi-admin.env';
 const TASKS = {
-  public: { claude: process.env.GW_OPUS_MODEL || 'opus', gpt: 'gpt-5.6-sol', chain: ['claude', 'gemini', 'gpt', 'free'] },
+  public: { claude: noFable(process.env.GW_OPUS_MODEL || 'opus'), gpt: 'gpt-5.6-sol', chain: ['claude', 'gemini', 'gpt', 'free'] },
+  chat: { claude: 'haiku', gpt: 'gpt-5.6-luna', chain: ['claude', 'gemini', 'gpt', 'free'] },      // one-claude-1
+  message: { claude: 'haiku', gpt: 'gpt-5.6-luna', chain: ['claude', 'gemini', 'gpt', 'free'] },   // one-claude-1
   'public-light': { claude: 'sonnet', gpt: 'gpt-5.6-sol', chain: ['claude', 'gemini', 'gpt', 'free'] },
   internal: { claude: 'sonnet', gpt: 'gpt-5.6-terra', chain: ['gpt', 'claude', 'gemini', 'free'] },
   'internal-light': { claude: 'haiku', gpt: 'gpt-5.6-luna', chain: ['gpt', 'claude', 'gemini', 'free'] },
@@ -299,9 +310,9 @@ function transcript(msgs) {
   return lines.join('\n\n') + '\n\nReply now as the ASSISTANT (only the reply itself).';
 }
 
-async function bizClaude(body, res) {
+async function bizClaude(body, res, task) {
   let m = String(body.model || 'gpt-5.6-sol');
-  m = CLAUDE_MODEL[m] ? m : BIZ_CLAUDE[remapModel(GPT_ALIAS[m] || m)] || BIZ_CLAUDE[GPT_ALIAS[m] || m] || (/luna|mini|haiku/.test(m) ? 'claude-haiku' : /terra|sonnet/.test(m) ? 'claude-sonnet' : 'claude-opus');
+  m = BIZ_TASK[task] ? BIZ_TASK[task] : /fable/i.test(m) ? 'claude-opus' : CLAUDE_MODEL[m] ? m :BIZ_CLAUDE[remapModel(GPT_ALIAS[m] || m)] || BIZ_CLAUDE[GPT_ALIAS[m] || m] || (/luna|mini|haiku/.test(m) ? 'claude-haiku' : /terra|sonnet/.test(m) ? 'claude-sonnet' : 'claude-opus');
   const flat = asText(body);   // tools, JSON schema and earlier tool turns as words, photos kept
   const sys = (flat.messages || []).filter((x) => x.role === 'system').map((x) => textOf(x.content)).join('\n\n');
   const msgs = (flat.messages || []).filter((x) => x.role !== 'system');
@@ -521,7 +532,7 @@ const HANDLER = (req, res) => {
     if (path === '/v1/images/jobs') { try { return imgStart(body, res); } catch (e) { return err(res, 500, String(e && e.message || e)); } }
     const m = String(body.model || 'gpt-5.6-terra');
     if (personal) return personalChat(req, body, res).catch((e) => err(res, 500, String(e && e.message || e)));
-    const run = NO_CHATGPT ? bizClaude(body, res) : !ALLOW_CLAUDE ? openclawChat({ ...body, model: CLAUDE_AS_GPT[m] || (/^gpt|^o\d/.test(m) ? m : 'gpt-5.6-terra') }, res)
+    const run = NO_CHATGPT ? bizClaude(body, res, String(req.headers['x-ai-task'] || body.task || '').toLowerCase()) : !ALLOW_CLAUDE ? openclawChat({ ...body, model: CLAUDE_AS_GPT[m] || (/^gpt|^o\d/.test(m) ? m : 'gpt-5.6-terra') }, res)
       : CLAUDE_MODEL[m] ? claudeChat(body, res) : /^gpt|^o\d/.test(m) ? openclawChat(body, res) : claudeChat({ ...body, model: 'claude-opus' }, res);
     run
       .catch((e) => err(res, 500, String(e && e.message || e)));
