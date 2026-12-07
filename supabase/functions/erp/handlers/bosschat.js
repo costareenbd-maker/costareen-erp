@@ -18,6 +18,7 @@ import { getConfig, setConfig } from '../lib/ext.js';
 import { aiTools } from '../lib/ai.js';
 import { formatDate } from '../lib/time.js';
 import { MGR_TOOLS, MGR_NAMES, runMgrTool, doMgrChange, thankPayment } from './mgrdesk.js';
+import { OWNER_TOOLS, OWNER_NAMES, ANSWER_TOOL, runOwnerTool, doOwnerChange, openFor, recordAnswer } from './ownerdesk.js';
 
 const str = (v) => String(v == null ? '' : v).trim();
 const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
@@ -87,14 +88,27 @@ export async function bossChat(ctx, ch, from, role, text, p, applyAnswer) {
   const label = role === 'md' ? (mdPhones.indexOf(from) > 0 ? 'Owner' : 'MD') : 'Manager';
   roleCtx.s.name = label + ' via WhatsApp (AI)';
   const proposeOk = role === 'md' ? PROPOSE_MD : PROPOSE_MGR;
-  const tools = OWN_TOOLS.concat(MGR_TOOLS, A.TOOLS.filter((t) => reads.includes(t.name) || proposeOk.includes(t.name)), CONFIRM_TOOLS, role === 'md' ? MD_TOOLS : []);
+  // owner-1: the owner's own agent tools; the owner's follow-ups waiting on this person
+  const isOwner = label === 'Owner';
+  const fups = isOwner ? [] : await openFor(ctx, from);
+  const tools = OWN_TOOLS.concat(MGR_TOOLS, A.TOOLS.filter((t) => reads.includes(t.name) || proposeOk.includes(t.name)), CONFIRM_TOOLS, role === 'md' ? MD_TOOLS : [],
+    isOwner ? OWNER_TOOLS : [], fups.length ? [ANSWER_TOOL] : []);
   let pending = null;
   { try { pending = JSON.parse(str(await getConfig(ctx, pendKey(from), '')) || 'null'); } catch (_) { pending = null; } }
   if (pending && (!pending.at || ctx.now.getTime() - pending.at > 30 * 60e3)) pending = null;
   const who = role === 'md' ? (label === 'Owner' ? 'the OWNER of the business (Rahman) - address him as স্যার' : 'the MD (managing director' + (str(p.team_name) ? ', ' + str(p.team_name) : '') + ') - address him as স্যার') : 'the shop manager' + (str(p.superior_name) ? ' (' + str(p.superior_name) + ')' : '') + ' - address him as ভাই';
   const agent = str(p.agent_name).replace(/\s*\(.*\)\s*/, '') || 'the sales assistant';
-  const system = 'You are ' + agent + ', the AI salesperson of ' + str(ctx.s.businessName || p.name) + ' (a shop in Bangladesh) who answers customers on Messenger, WhatsApp and Instagram. ' +
-    'Right now you are on WhatsApp with ' + who + ', your boss. Today is ' + formatDate(ctx.now, 'd MMM yyyy') + '. ' +
+  const system = (isOwner
+    ? 'You are ' + agent + ', the PERSONAL AI AGENT of Rahman, the owner (address him as স্যার). You work for him and his main team in all his businesses - not only ' + str(ctx.s.businessName || p.name) +
+      ' (where you also answer customers). He talks to you on WhatsApp by text or voice (a voice note arrives as its written words; fix obvious speech-to-text slips from context). Today is ' + formatDate(ctx.now, 'd MMM yyyy') + '. ' +
+      'FOR HIM: send his messages to people (send_message - you write the message from his words, polite, saying it is from him; one person goes at once, several need his yes), ' +
+      'keep his address book (people), remind or check with people and keep asking once a day until it is done (followup_add / followup_list / followup_stop), and tell him what happened. ' +
+      'If he names someone who is not in the book, ask for the WhatsApp number and add them. Repeat back in one line what you sent or set up. ' +
+      'The shop tools below still work for him too. '
+    : 'You are ' + agent + ', the AI salesperson of ' + str(ctx.s.businessName || p.name) + ' (a shop in Bangladesh) who answers customers on Messenger, WhatsApp and Instagram. ' +
+      'Right now you are on WhatsApp with ' + who + ', your boss. Today is ' + formatDate(ctx.now, 'd MMM yyyy') + '. ' +
+      (fups.length ? 'ALSO: you are Rahman sir\'s (the owner\'s) personal assistant and asked this person about these matters for him: ' + fups.map((t) => t.id + ': ' + t.about + ' (you asked: "' + t.ask.slice(0, 200) + '")').join(' | ') +
+        '. If their message answers one, call followup_answer (done = true only when they clearly say it is finished); sir is told at once. ' : '')) +
     'Talk like a polite, capable assistant to a senior: plain short sentences, in the language they write (Bangla script when they write Bangla or Banglish; English when they write English). ' +
     'NEVER write codes, ids, field names or instructions like "#R12" or "write the number" - say things the way a person would ("জোহা ভাইয়ের ২টা ফিলামেন্টের দামের ব্যাপারে জানতে চেয়েছিলাম"). ' +
     'Use the functions for every figure (stock, prices, sales, dues) - never guess. Prices are always the ERP\'s. Give a short summary, not long lists, unless they ask for all. ' +
@@ -196,6 +210,8 @@ export async function bossChat(ctx, ch, from, role, text, p, applyAnswer) {
         done.push('remember');
         return { saved: true };
       }
+      if (isOwner && OWNER_NAMES.includes(name)) { const r = await runOwnerTool(ctx, p, name, a, propose); if (!r.error && !r.prepared) done.push(name); return r; }
+      if (name === 'followup_answer' && fups.length) { const r = await recordAnswer(ctx, p, from, a); if (r.recorded) done.push('followup ' + a.id); return r; }
       if (MGR_NAMES.includes(name)) return await runMgrTool(ctx, roleCtx, p, name, a, propose);
       if (proposeOk.includes(name)) {
         const out = await ctx.tx.savepoint(() => A.runTool(roleCtx, name, a));
@@ -283,6 +299,8 @@ export async function bossChat(ctx, ch, from, role, text, p, applyAnswer) {
 /** boss-5: the confirmed change, through the ERP's own functions (their checks and month locks apply). */
 async function doChange(ctx, c, p) {
   const a = c.args || {};
+  const ow = await doOwnerChange(ctx, p, c);
+  if (ow) return ow;
   const mg = await doMgrChange(ctx, p, c);
   if (mg) return mg;
   const H = (await import('./index.js')).HANDLERS;

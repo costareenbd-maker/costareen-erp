@@ -507,6 +507,32 @@ function imgStatus(id, res) {
   return send(res, 200, pub);
 }
 
+// owner-1 (7 Dec 2026): voice notes -> text with the journal bot's local Whisper (brand-journal container, /hear).
+// POST /v1/audio/transcriptions {audio: base64, mime} -> {text, lang, secs}. The container's address is looked up on
+// the docker network (it changes when the container is re-created); HEAR_URL in the env overrides it.
+let hearAt = { url: '', at: 0 };
+function hearUrl() {
+  if (process.env.HEAR_URL) return Promise.resolve(process.env.HEAR_URL);
+  if (hearAt.url && Date.now() - hearAt.at < 10 * 60e3) return Promise.resolve(hearAt.url);
+  return new Promise((ok) => {
+    const p = spawn('docker', ['inspect', '-f', '{{range .NetworkSettings.Networks}}{{.IPAddress}} {{end}}', process.env.HEAR_CONTAINER || 'brand-journal']);
+    let out = ''; p.stdout.on('data', (d) => { out += d; }); p.on('error', () => ok(''));
+    p.on('close', () => { const ip = out.trim().split(/\s+/)[0] || ''; hearAt = { url: ip ? 'http://' + ip + ':' + (process.env.HEAR_PORT || 8797) + '/hear' : '', at: Date.now() }; ok(hearAt.url); });
+  });
+}
+async function hear(body, res) {
+  const b64 = String(body.audio || '').replace(/^data:[^,]+,/, '');
+  if (!b64) return err(res, 400, 'no audio', 'invalid_request_error');
+  const url = await hearUrl();
+  if (!url) return err(res, 503, 'the voice reader is not running');
+  try {
+    const r = await fetch(url, { method: 'POST', headers: { 'x-mime': String(body.mime || 'audio/ogg') }, body: Buffer.from(b64, 'base64'), signal: AbortSignal.timeout(170e3) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) { hearAt.at = 0; return err(res, 502, j.error || ('voice reader ' + r.status)); }
+    return send(res, 200, { text: String(j.text || ''), lang: j.lang || '', secs: j.secs || 0 });
+  } catch (e) { hearAt.at = 0; return err(res, 502, 'voice reader: ' + String(e && e.message || e)); }
+}
+
 const HANDLER = (req, res) => {
   const auth = String(req.headers.authorization || '');
   const personal = !!PERSONAL && auth === 'Bearer ' + PERSONAL;
@@ -524,12 +550,13 @@ const HANDLER = (req, res) => {
     try { unlinkSync(j.file); } catch (_) { /* gone */ } j.file = '';
     res.writeHead(200, { 'Content-Type': j.upload.contentType, 'Content-Length': b.length }); return res.end(b);
   }
-  if (req.method !== 'POST' || (path !== '/v1/chat/completions' && path !== '/v1/images/jobs')) return err(res, 404, 'not found');
+  if (req.method !== 'POST' || (path !== '/v1/chat/completions' && path !== '/v1/images/jobs' && path !== '/v1/audio/transcriptions')) return err(res, 404, 'not found');
   let raw = '';
   req.on('data', (d) => { raw += d; if (raw.length > 20e6) req.destroy(); });
   req.on('end', () => {
     let body; try { body = JSON.parse(raw); } catch (_) { return err(res, 400, 'bad json', 'invalid_request_error'); }
     if (path === '/v1/images/jobs') { try { return imgStart(body, res); } catch (e) { return err(res, 500, String(e && e.message || e)); } }
+    if (path === '/v1/audio/transcriptions') return hear(body, res).catch((e) => err(res, 500, String(e && e.message || e)));
     const m = String(body.model || 'gpt-5.6-terra');
     if (personal) return personalChat(req, body, res).catch((e) => err(res, 500, String(e && e.message || e)));
     const run = NO_CHATGPT ? bizClaude(body, res, String(req.headers['x-ai-task'] || body.task || '').toLowerCase()) : !ALLOW_CLAUDE ? openclawChat({ ...body, model: CLAUDE_AS_GPT[m] || (/^gpt|^o\d/.test(m) ? m : 'gpt-5.6-terra') }, res)

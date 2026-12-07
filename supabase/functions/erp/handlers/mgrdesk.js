@@ -346,9 +346,11 @@ async function picStep(ctx, p) {
 export async function mgrTick(ctx) {
   const { profile } = await import('./inbox.js');
   const p = await profile(ctx, false);
-  if (!bossPhones(p.superior_wa).length) return { off: true };
-  const h = Number(formatDate(ctx.now, 'H')), m = Number(formatDate(ctx.now, 'm')), day = formatDate(ctx.now, 'yyyy-MM-dd');
   const out = {};
+  // owner-1: the owner's daily follow-ups (Alvi asks once a day until it is done)
+  try { out.owner = await ctx.tx.savepoint(async () => (await import('./ownerdesk.js')).ownerTick(ctx, p)); } catch (e) { out.owner = { error: str(e && e.message).slice(0, 120) }; }
+  if (!bossPhones(p.superior_wa).length) return { off: true, ...out };
+  const h = Number(formatDate(ctx.now, 'H')), m = Number(formatDate(ctx.now, 'm')), day = formatDate(ctx.now, 'yyyy-MM-dd');
   if (h >= 10 && h < 21) { try { out.pic = await ctx.tx.savepoint(() => picStep(ctx, p)); } catch (e) { out.pic = { error: str(e && e.message).slice(0, 120) }; } }
   if (h >= 10 && h <= 21 && m < 5) {
     const hk = day + ' ' + h;

@@ -115,14 +115,32 @@ export async function superiorInbound(ctx, ch, ev) {
   const p = await profile(ctx, false);
   const mg = bossPhones(p.superior_wa), md = bossPhones(p.team_wa);
   const from = str(ev.from).replace(/@.*$/, '').replace(/[^0-9]/g, '');
-  if (!from || !(mg.includes(from) || md.includes(from))) return false;
+  if (!from) return false;
+  const team = mg.includes(from) || md.includes(from);
+  const say = async (t) => { try { await sendOut(ctx, ch, { external_id: from }, { kind: 'text', text: t }); } catch (_) { /* fine */ } };
+  const isChat = str((ch.settings || {}).purpose || 'chat') === 'chat';
+  // owner-1: someone the owner asked Alvi to follow up with answers on Alvi's number -> recorded, the owner told
+  const OD = await import('./ownerdesk.js');
+  if (!team) {
+    if (ev.group || !isChat || !(await OD.openFor(ctx, from)).length) return false;
+    let t = str(ev.text);
+    if (!t && ev.media && ev.media.kind === 'audio') t = await OD.hearVoice(ctx, ch, ev.media);
+    if (!t) return false;
+    const out = await OD.followupInbound(ctx, ch, from, t, p);
+    if (out) await say(out);
+    return true;
+  }
   const role = mg.includes(from) ? 'manager' : 'md';
-  const text = str(ev.text);
+  let text = str(ev.text);
+  // owner-1: a voice note from the owner / MD / manager is heard (local Whisper) and handled like the same words typed
+  if (!text && isChat && ev.media && ev.media.kind === 'audio') {
+    text = await OD.hearVoice(ctx, ch, ev.media);
+    if (!text) { await say('জি ' + (role === 'md' ? 'স্যার' : 'ভাই') + ', ভয়েসটা শুনতে পারিনি - আরেকবার বলবেন বা লিখে দেবেন?'); return true; }
+  }
   if (!text) return true;
   // mgr-quiet-1: the manager's number answers nothing by itself - the boss chat lives on Alvi's number
-  if (str((ch.settings || {}).purpose || 'chat') !== 'chat') return true;
+  if (!isChat) return true;
   const sir = role === 'md' ? 'স্যার' : 'ভাই';
-  const say = async (t) => { try { await sendOut(ctx, ch, { external_id: from }, { kind: 'text', text: t }); } catch (_) { /* fine */ } };
   // an explicit "#R12 ..." still answers that question at once (fast, no AI needed)
   const m = text.match(/#\s*(R\d+)\b/i) || text.match(/^\s*(R\d+)\b/i);
   const byRef = m ? (await ctx.tx`select * from superior_asks where business_id = ${ctx.biz} and upper(ref) = ${m[1].toUpperCase()}`)[0] : null;
