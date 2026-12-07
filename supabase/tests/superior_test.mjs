@@ -196,7 +196,7 @@ bodies.length = 0;
 script = [[{ text: 'OK.' }]];
 await asB(async (ctx) => sp.superiorInbound(ctx, W, { from: '82102151' + '0000', text: 'hello' }));
 // owner-1 (7 Dec 2026): to the owner Alvi is now his personal agent (was "the OWNER of the business"), shop tools kept
-check('boss-5 + owner-1: the owner\'s number is known as the owner (personal agent), with the IT + accountant tools and the agent tools', /PERSONAL AI AGENT of Rahman/.test(bodies[0].systemInstruction.parts[0].text) && /followup_add/.test(JSON.stringify(bodies[0].tools)) && /propose_transfer/.test(JSON.stringify(bodies[0].tools)) && /it_status/.test(JSON.stringify(bodies[0].tools)) && /IT technician and accountant/.test(bodies[0].systemInstruction.parts[0].text));
+check('boss-5 + owner-1: the owner\'s number is known as the owner (personal agent), with the IT + accountant tools and the agent tools', /PERSONAL AI AGENT of the owner, Md\. Abidur Rahman/.test(bodies[0].systemInstruction.parts[0].text) && /followup_add/.test(JSON.stringify(bodies[0].tools)) && /propose_transfer/.test(JSON.stringify(bodies[0].tools)) && /it_status/.test(JSON.stringify(bodies[0].tools)) && /IT technician and accountant/.test(bodies[0].systemInstruction.parts[0].text));
 // IT check
 bodies.length = 0;
 script = [[{ functionCall: { name: 'it_status', args: {} } }], [{ text: 'স্যার, সব চ্যানেল চালু আছে।' }]];

@@ -70,7 +70,7 @@ r = await day1(async (ctx) => od.ownerTick(ctx, prof));
 check('owner-1: no second ask the same day', r.asked === 0 && calls.length === 0, [r, calls]);
 const day2 = at('2026-12-08T05:05:00Z');   // 11:05 Dhaka next day
 r = await day2(async (ctx) => od.ownerTick(ctx, prof));
-check('owner-1: next day at the hour -> asked again (a softer reminder)', r.asked === 1 && calls.length === 1 && calls[0].number === MD && /রহমান স্যার/.test(calls[0].text), [r, calls]);
+check('owner-1: next day at the hour -> asked again (a softer reminder)', r.asked === 1 && calls.length === 1 && calls[0].number === MD && /(আবিদুর রহমান|রহমান নাজির) স্যার/.test(calls[0].text), [r, calls]);
 calls.length = 0;
 r = await at('2026-12-09T03:00:00Z')(async (ctx) => od.ownerTick(ctx, prof));   // 09:00 Dhaka, before the 11:00 hour
 check('owner-1: before the hour -> quiet', r.asked === 0 && calls.length === 0, r);
@@ -109,9 +109,11 @@ check('owner-1: not a voice note -> nothing', (await day1(async (ctx) => od.hear
 // the wiring
 const bsrc = fs.readFileSync(path.join(fnDir, 'handlers', 'bosschat.js'), 'utf8');
 check('owner-1: bosschat gives the OWNER the agent tools, the asked person followup_answer, and runs owner_send after the yes',
-  /isOwner \? OWNER_TOOLS : \[\]/.test(bsrc) && /fups\.length \? \[ANSWER_TOOL\]/.test(bsrc) && /doOwnerChange\(ctx, p, c\)/.test(bsrc) && /PERSONAL AI AGENT of Rahman/.test(bsrc));
+  /isOwner \? OWNER_TOOLS : \[\]/.test(bsrc) && /fups\.length \? \[ANSWER_TOOL\]/.test(bsrc) && /doOwnerChange\(ctx, p, c\)/.test(bsrc) && /PERSONAL AI AGENT of the owner, Md\. Abidur Rahman/.test(bsrc));
 const ssrc = fs.readFileSync(path.join(fnDir, 'handlers', 'superior.js'), 'utf8');
 check('owner-1: superiorInbound hears the team\'s voice notes', /OD\.hearVoice\(ctx, ch, ev\.media\)/.test(ssrc));
 const msrc = fs.readFileSync(path.join(fnDir, 'handlers', 'mgrdesk.js'), 'utf8');
 check('owner-1: the inbox timer runs the daily follow-ups (even without a manager number)', /ownerTick\(ctx, p\)/.test(msrc) && msrc.indexOf('ownerTick') < msrc.indexOf("return { off: true"));
+check('owner-1: never just "রহমান স্যার" in Alvi\'s own words', !/রহমান স্যার/.test(fs.readFileSync(path.join(fnDir, 'handlers', 'ownerdesk.js'), 'utf8').replace(/আবিদুর রহমান স্যার/g, '')));
 done();
+

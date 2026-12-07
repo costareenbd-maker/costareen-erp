@@ -72,7 +72,7 @@ export async function tellOwner(ctx, p, text) {
 
 export const OWNER_TOOLS = [
   { name: 'people', description: 'The owner\'s address book for you: action list (default) | add (name, phone, role = what they are to him e.g. "partner", "accountant", call = how to address them: স্যার / ভাই / আপু) | remove (name). The MD and the manager are always in it.', parameters: { type: 'OBJECT', properties: { action: { type: 'STRING' }, name: { type: 'STRING' }, phone: { type: 'STRING' }, role: { type: 'STRING' }, call: { type: 'STRING' } } } },
-  { name: 'send_message', description: 'Send a message from the owner to people on WhatsApp from your number. to = names / roles / phones (e.g. ["MD"], ["everyone"] = everybody in the book). text = the finished message in polite Bangla, written by you from his words, saying it is from him (e.g. "রহমান স্যার জানাতে বলেছেন: ..."). One person: sent at once. Several: prepared - tell him who gets what and ask "পাঠাব?"; sent after his yes (confirm).', parameters: { type: 'OBJECT', properties: { to: { type: 'ARRAY', items: { type: 'STRING' } }, text: { type: 'STRING' } }, required: ['to', 'text'] } },
+  { name: 'send_message', description: 'Send a message from the owner to people on WhatsApp from your number. to = names / roles / phones (e.g. ["MD"], ["everyone"] = everybody in the book). text = the finished message in polite Bangla, written by you from his words, saying it is from him (e.g. "আবিদুর রহমান স্যার জানাতে বলেছেন: ..."). One person: sent at once. Several: prepared - tell him who gets what and ask "পাঠাব?"; sent after his yes (confirm).', parameters: { type: 'OBJECT', properties: { to: { type: 'ARRAY', items: { type: 'STRING' } }, text: { type: 'STRING' } }, required: ['to', 'text'] } },
   { name: 'followup_add', description: 'Ask a person about something for the owner and keep asking once a day until they say it is done. to = name / role / phone; about = the matter in a few words (e.g. "new partner\'s investment plan"); ask = the first message, polite Bangla, written by you, saying the owner wants to know; hour = Dhaka hour for the daily ask (default 11). The first ask goes now (between 9 and 21 Dhaka time), else at that hour.', parameters: { type: 'OBJECT', properties: { to: { type: 'STRING' }, about: { type: 'STRING' }, ask: { type: 'STRING' }, hour: { type: 'NUMBER' } }, required: ['to', 'about', 'ask'] } },
   { name: 'followup_list', description: 'The owner\'s follow-ups: who, about what, open or done, how many times asked, their latest answer.', parameters: { type: 'OBJECT', properties: { all: { type: 'BOOLEAN' } } } },
   { name: 'followup_stop', description: 'Stop one follow-up (id like F1) - the owner says it is no longer needed or it is done.', parameters: { type: 'OBJECT', properties: { id: { type: 'STRING' } }, required: ['id'] } },
@@ -188,8 +188,8 @@ export async function recordAnswer(ctx, p, phone, a) {
 }
 
 const NUDGE = [
-  (t) => 'আসসালামু আলাইকুম ' + t.call + '। রহমান স্যারের পক্ষ থেকে আবার জানতে চাচ্ছি - ' + t.about + ' কি হয়ে গেছে? হয়ে গেলে "হয়েছে" লিখে দিন, না হলে কবে নাগাদ হবে জানালে স্যারকে জানিয়ে দেব।',
-  (t) => t.call + ', ' + t.about + ' নিয়ে আজকের খোঁজ নিচ্ছি (রহমান স্যার জানতে চেয়েছেন)। কতদূর হলো জানাবেন?',
+  (t) => 'আসসালামু আলাইকুম ' + t.call + '। আবিদুর রহমান স্যারের পক্ষ থেকে আবার জানতে চাচ্ছি - ' + t.about + ' কি হয়ে গেছে? হয়ে গেলে "হয়েছে" লিখে দিন, না হলে কবে নাগাদ হবে জানালে স্যারকে জানিয়ে দেব।',
+  (t) => t.call + ', ' + t.about + ' নিয়ে আজকের খোঁজ নিচ্ছি (রহমান নাজির স্যার জানতে চেয়েছেন)। কতদূর হলো জানাবেন?',
   (t) => 'শুভ দিন ' + t.call + '। ' + t.about + ' - আপডেট কী? শেষ হলে একটু জানিয়ে দিন, স্যারকে বলে দেব।',
 ];
 /** Every minute (inbox timer): the day's ask for each open follow-up, once a day at its hour. */
@@ -224,10 +224,10 @@ export async function followupInbound(ctx, ch, from, text, p) {
   if (!open.length || !str(text)) return null;
   const { aiTools } = await import('../lib/ai.js');
   const t0 = open[0];
-  const system = 'You are ' + (str(p.agent_name).replace(/\s*\(.*\)\s*/, '') || 'the assistant') + ', the personal assistant of Rahman (the owner). On his behalf you asked ' + t0.name +
+  const system = 'You are ' + (str(p.agent_name).replace(/\s*\(.*\)\s*/, '') || 'the assistant') + ', the personal assistant of the owner, Md. Abidur Rahman (call him আবিদুর রহমান স্যার, sometimes রহমান নাজির স্যার - NEVER just "রহমান"). On his behalf you asked ' + t0.name +
     ' about something; this is their reply on WhatsApp. Open matters: ' + open.map((t) => t.id + ': ' + t.about + ' (you asked: "' + t.ask.slice(0, 200) + '")').join(' | ') + '. ' +
     'If the message answers one, call followup_answer (done = true only if they clearly say it is finished). Then reply in one or two short polite Bangla lines, addressing them as ' + t0.call +
-    '. If the message is about something else, say politely you will pass it to Rahman sir, and call followup_answer with done = false and their words as the answer. Never promise anything for him.';
+    '. If the message is about something else, say politely you will pass it to আবিদুর রহমান স্যার, and call followup_answer with done = false and their words as the answer. Never promise anything for him.';
   let did = null;
   const run = async (name, a) => {
     if (name !== 'followup_answer') return { error: 'Not available.' };
@@ -237,7 +237,7 @@ export async function followupInbound(ctx, ch, from, text, p) {
   let r = null;
   try { r = await aiTools(ctx, { system, messages: [{ role: 'user', content: [{ type: 'text', text }] }], tools: [ANSWER_TOOL], run, purpose: 'chat', task: 'chat', temperature: 0.2, turns: 3, budgetMs: 45000 }); } catch (e) { r = null; }
   if (!did) did = await recordAnswer(ctx, p, from, { id: t0.id, done: false, answer: text });   // the owner still hears it
-  return str(r && r.text) || ('ধন্যবাদ ' + t0.call + ', রহমান স্যারকে জানিয়ে দিচ্ছি।');
+  return str(r && r.text) || ('ধন্যবাদ ' + t0.call + ', আবিদুর রহমান স্যারকে জানিয়ে দিচ্ছি।');
 }
 
 /** A voice note -> text, with the AI gateway's local Whisper. '' when it cannot be heard. */

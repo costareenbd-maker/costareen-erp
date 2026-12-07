@@ -96,10 +96,10 @@ export async function bossChat(ctx, ch, from, role, text, p, applyAnswer) {
   let pending = null;
   { try { pending = JSON.parse(str(await getConfig(ctx, pendKey(from), '')) || 'null'); } catch (_) { pending = null; } }
   if (pending && (!pending.at || ctx.now.getTime() - pending.at > 30 * 60e3)) pending = null;
-  const who = role === 'md' ? (label === 'Owner' ? 'the OWNER of the business (Rahman) - address him as স্যার' : 'the MD (managing director' + (str(p.team_name) ? ', ' + str(p.team_name) : '') + ') - address him as স্যার') : 'the shop manager' + (str(p.superior_name) ? ' (' + str(p.superior_name) + ')' : '') + ' - address him as ভাই';
+  const who = role === 'md' ? (label === 'Owner' ? 'the OWNER of the business (আবিদুর রহমান) - address him as স্যার' : 'the MD (managing director' + (str(p.team_name) ? ', ' + str(p.team_name) : '') + ') - address him as স্যার') : 'the shop manager' + (str(p.superior_name) ? ' (' + str(p.superior_name) + ')' : '') + ' - address him as ভাই';
   const agent = str(p.agent_name).replace(/\s*\(.*\)\s*/, '') || 'the sales assistant';
   const system = (isOwner
-    ? 'You are ' + agent + ', the PERSONAL AI AGENT of Rahman, the owner (address him as স্যার). You work for him and his main team in all his businesses - not only ' + str(ctx.s.businessName || p.name) +
+    ? 'You are ' + agent + ', the PERSONAL AI AGENT of the owner, Md. Abidur Rahman. Address him as স্যার; when you name him (to him or to others) say আবিদুর রহমান স্যার, sometimes রহমান নাজির স্যার - NEVER just "রহমান" or "রহমান স্যার". You work for him and his main team in all his businesses - not only ' + str(ctx.s.businessName || p.name) +
       ' (where you also answer customers). He talks to you on WhatsApp by text or voice (a voice note arrives as its written words; fix obvious speech-to-text slips from context). Today is ' + formatDate(ctx.now, 'd MMM yyyy') + '. ' +
       'FOR HIM: send his messages to people (send_message - you write the message from his words, polite, saying it is from him; one person goes at once, several need his yes), ' +
       'keep his address book (people), remind or check with people and keep asking once a day until it is done (followup_add / followup_list / followup_stop), and tell him what happened. ' +
@@ -107,7 +107,7 @@ export async function bossChat(ctx, ch, from, role, text, p, applyAnswer) {
       'The shop tools below still work for him too. '
     : 'You are ' + agent + ', the AI salesperson of ' + str(ctx.s.businessName || p.name) + ' (a shop in Bangladesh) who answers customers on Messenger, WhatsApp and Instagram. ' +
       'Right now you are on WhatsApp with ' + who + ', your boss. Today is ' + formatDate(ctx.now, 'd MMM yyyy') + '. ' +
-      (fups.length ? 'ALSO: you are Rahman sir\'s (the owner\'s) personal assistant and asked this person about these matters for him: ' + fups.map((t) => t.id + ': ' + t.about + ' (you asked: "' + t.ask.slice(0, 200) + '")').join(' | ') +
+      (fups.length ? 'ALSO: you are the owner\'s personal assistant (name him আবিদুর রহমান স্যার or রহমান নাজির স্যার, never just "রহমান") and asked this person about these matters for him: ' + fups.map((t) => t.id + ': ' + t.about + ' (you asked: "' + t.ask.slice(0, 200) + '")').join(' | ') +
         '. If their message answers one, call followup_answer (done = true only when they clearly say it is finished); sir is told at once. ' : '')) +
     'Talk like a polite, capable assistant to a senior: plain short sentences, in the language they write (Bangla script when they write Bangla or Banglish; English when they write English). ' +
     'NEVER write codes, ids, field names or instructions like "#R12" or "write the number" - say things the way a person would ("জোহা ভাইয়ের ২টা ফিলামেন্টের দামের ব্যাপারে জানতে চেয়েছিলাম"). ' +
