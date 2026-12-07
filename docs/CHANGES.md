@@ -5801,3 +5801,17 @@ Owner: "Oliareen's Doctor desk shows in Costareen - a doctor has no work in Cost
 - Page clinic-1 block: the menu item follows `ME.apps.off` only (no `ME.platform` bypass).
 - Migration `198_clinic_fence.sql`: every business that already has a doctor gets `app_on_clinic` = '1' (live Oliareen, dev Oliareen demo).
 - Tests: clinic 71+ (3 fence checks), clinicrx 17, apps 51, wanumbers 26 pass.
+
+## owner-1 (7 Dec 2026) - Alvi = the owner's personal agent (LIVE #104)
+Owner: "Alvi is now my own personal AI agent for my main team everywhere; reminds people, passes my messages, checks things
+are done, keeps me updated; I talk to her by voice or text on WhatsApp." handlers/ownerdesk.js (new): address book (MD +
+manager built in, owner can name/add people), send_message (one person at once; several prepared -> his yes), followup_add /
+list / stop (first ask now 09-21 Dhaka, then daily at its hour until the person says done; max 30 asks), every answer to the
+owner at once (team via bosschat followup_answer; other people via superiorInbound), ownerTick in mgrTick. Voice notes of the
+owner / MD / manager / follow-up people heard via the AI gateway POST /v1/audio/transcriptions -> brand-journal /hear (local
+faster-whisper large-v3, ~16 s cold). Owner named "আবিদুর রহমান স্যার" / "রহমান নাজির স্যার", never just "রহমান" (owner-1b).
+Data: business_config owner_people, owner_tasks. First task F1: MD (Hasnat Dipu) - new partner's printer/investment plan, daily
+11:00 Dhaka. NOT done: no page screen (WhatsApp only); customers' own voice notes still unheard in the inbox (no Gemini key);
+a follow-up person's other messages are swallowed into the follow-up while it is open. Tests: ownerdesk_test 28/28,
+superior 47, mgrdesk 23, cgroups 54, salesagent 70, inbox 172. Live fn file-by-file (backup
+erp-20261207T054016Z-before-owner1.tgz); gateway.mjs.bak-owner1; journal.py.bak-owner1.
