@@ -183,6 +183,12 @@ async function runJobNow(deps, job) {
       if (out['ship:' + row.name]) continue;
       try { out['ship:' + row.name] = await asBusiness(deps, row, 'ship:notify', (ctx) => shipT(ctx)); } catch (e) { out['ship:' + row.name] = String((e && e.message) || e); }
     }
+    // bx-track-1: shipment steps the website has not got yet (retry queue; owner-only app 'bxtrack')
+    const trackD = await maybe('./handlers/shiptrack.js', 'trackDrain');
+    if (trackD && shipIds.length) for (const row of await owners(sql, shipIds)) {
+      if (out['track:' + row.name]) continue;
+      try { out['track:' + row.name] = await asBusiness(deps, row, 'ship:track', (ctx) => trackD(ctx, {})); } catch (e) { out['track:' + row.name] = String((e && e.message) || e); }
+    }
   } else if (job === 'sheet') {
     // the live backup sheet: tabs whose rows changed are written again
     const tick = await maybe('./handlers/sheet.js', 'sheetTick');

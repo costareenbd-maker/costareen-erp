@@ -20,6 +20,7 @@
 import { getConfig } from '../lib/ext.js';
 import { goodsOf, packOut, arriveInto, onHand } from './shipstock.js';
 import { incomeOfShip } from './shipparcel.js';
+import { trackMarkShip, trackState, trackOn } from './shiptrack.js';
 
 const str = (v) => String(v == null ? '' : v).trim();
 const int = (v) => { const n = parseInt(v, 10); return Number.isFinite(n) ? n : 0; };
@@ -39,7 +40,9 @@ async function whoName(ctx) {
 }
 async function log(ctx, shipId, what) {
   await ctx.tx`insert into ship_events (business_id, ship_id, what, by_user, by_name) values (${ctx.biz}, ${shipId}, ${what}, ${ctx.s.userId}, ${await whoName(ctx)})`;
+  await trackMarkShip(ctx, shipId);   // bx-track-1: the website's tracking page gets the step (owner-only)
 }
+function roleAtLeastOwnerish(ctx) { return ctx.s && (ctx.s.role === 'owner' || ctx.s.role === 'shareholder'); }
 async function trip(ctx, id) {
   const n = int(id);
   const t = n ? (await ctx.tx`select * from ships where business_id = ${ctx.biz} and id = ${n}`)[0] : null;
@@ -140,6 +143,7 @@ export async function erpShip(ctx, payload) {
     stockedAt: iso(t.stocked_at),
     income: Number(t.step) >= 6 ? await incomeOfShip(ctx, t.code) : null,
     carrier: carrier ? { id: Number(carrier.id), code: carrier.code, name: carrier.name, phone: carrier.phone, email: carrier.email, city: carrier.city, waOk: carrier.wa_ok } : null,
+    track: (roleAtLeastOwnerish(ctx) && await trackOn(ctx)) ? await trackState(ctx, t.code) : null,   // bx-track-1
   }, ctx.now);
 }
 

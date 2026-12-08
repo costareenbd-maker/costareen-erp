@@ -36,6 +36,15 @@ if (bridgePass) {
     return { status: r.status, body: await r.text() };
   });
 }
+// bx-track-1 (local trial only): TRACK_PUSH_URL=http://127.0.0.1:8021 (+ TRACK_PUSH_TOKEN) sends the shipment steps to a
+// local Benndar Express website for real; every other outside call stays fake.
+const trackBase = (process.env.TRACK_PUSH_URL || '').replace(/\/+$/, '');
+if (trackBase) {
+  H.web.on({ test: (u) => String(u).indexOf(trackBase + '/') === 0 }, async (url, opts) => {
+    const r = await fetch(url, { method: 'POST', headers: opts.headers, body: opts.body, signal: AbortSignal.timeout(15000) });
+    return { status: r.status, body: await r.text() };
+  });
+}
 // Stage N7: the Get-it-printed page PUTs the file straight to storage with a signed address; locally the fake storage
 // lives in this process, so the signed address and the file links point back here (PUT /upload/..., GET /file/...)
 deps.storage = { ...H.deps.storage,

@@ -5815,3 +5815,28 @@ Data: business_config owner_people, owner_tasks. First task F1: MD (Hasnat Dipu)
 a follow-up person's other messages are swallowed into the follow-up while it is open. Tests: ownerdesk_test 28/28,
 superior 47, mgrdesk 23, cgroups 54, salesagent 70, inbox 172. Live fn file-by-file (backup
 erp-20261207T054016Z-before-owner1.tgz); gateway.mjs.bak-owner1; journal.py.bak-owner1.
+
+## bx-track-1 (8 Dec 2026) - Benndar Express steps on the website's tracking page (DEV, owner-only)
+
+Owner: customers type their shipment code (or customer code) on the Benndar Express website and see where the goods
+are; the ERP feeds it, no double entry, no invented claims or guessed dates. Migration 199 `ship_track_queue` (one row per
+code: wait / sent / held, tries, next try, last error). `handlers/shiptrack.js`: every recorded shipment step
+(`shipments.js` log()) and every parcel made / handed (`shipparcel.js`) queues the code; after the call is saved one send is
+tried (`POST {TRACK_PUSH_URL}/api/v1/track/push`, header `X-Track-Token` = `TRACK_PUSH_TOKEN`); a failure waits 1, 2, 4 ...
+minutes (max 6 h) and the 'alerts' timer (every 10 min) sends what is due. Mapping: shipment made -> received (Korea/Dhaka
+office); sealed / booked -> packed; handed to the traveller / picked up -> to_airport; flight left -> departed (airport);
+landed at customs -> arrived; in hand -> scanned_in (+ "QR scanned"); counted -> scanned_in ("Counted"); parcel PC-n =
+its shipment's steps + ready_for_pickup (office) + delivered when collected. A TR trip's customer code = the traveller's
+C-n; cartons = bags in the trip (TR) or the cargo's carton count (AC). Held (not sent): drafts (not sealed/booked), AC
+without a carton count, TR without a bag. Only codes, steps, recorded times, our offices / airports go out - no names,
+phones, items, forwarder, AWB, flight number (test checks it). ext_id = bx:<biz8>:<code>:e<event id> so resends are
+no-ops. Owner-only: "Only me" app `bxtrack` (on for everyone only via the provider flag; the platform admin's own
+business always). Page: owner card "ওয়েবসাইট ট্র্যাকিং" on a shipment (state, last error, "এখনই পাঠান").
+Local trial: `TRACK_PUSH_URL` passes through `local_server.mjs` to a real local site. Verified locally: AC-0002 and
+TR-0007 (+ customer C-0003) show on the site's /track page.
+NOT done: dev/live ERP env not set (TRACK_PUSH_URL + TRACK_PUSH_TOKEN go in the function env when the site is online -
+the site is local only today); BG bag codes and BX shop hand-offs are not pushed; "arrived" for a traveller trip only
+appears as "in hand" (the ERP has no landed step for trips - the planned landing time is never sent); site stage
+sub-lines ("counted, QR per carton", "palletised at hub", "our own representative at the airport") are the website's
+generic copy and are not facts the ERP records - website side to fix; place names are English on the Bangla page.
+Tests: shiptrack_test 23/23; ship suites + apps (count of Only-me apps 23 -> 24) green.

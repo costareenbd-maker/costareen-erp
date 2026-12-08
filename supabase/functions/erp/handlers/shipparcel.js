@@ -10,6 +10,7 @@
 //   erpShipParcelHand({id, paid})             the owner took it (paid = what we got; defaults to the fee)
 // parcelsFor(ctx, placeId) is called by shipstock.js after goods come into an office.
 import { getConfig } from '../lib/ext.js';
+import { trackMark } from './shiptrack.js';
 
 const str = (v) => String(v == null ? '' : v).trim();
 const int = (v) => { const n = parseInt(v, 10); return Number.isFinite(n) ? n : 0; };
@@ -40,6 +41,7 @@ export async function parcelsFor(ctx, placeId) {
     const n = Number((await ctx.tx`select coalesce(max(substring(code from 4)::int), 0) as n from ship_parcels where business_id = ${ctx.biz}`)[0].n);
     await ctx.tx`insert into ship_parcels (business_id, code, owner_label, owner_phone, place_id) values (${ctx.biz}, ${'PC-' + String(n + 1).padStart(4, '0')}, ${o.owner_label}, ${o.owner_phone || ''}, ${placeId})
       on conflict do nothing`;
+    try { await trackMark(ctx, 'PC-' + String(n + 1).padStart(4, '0')); } catch (e) { console.error('bxtrack mark', e); }   // bx-track-1
   }
 }
 async function out(ctx, p) {
@@ -116,6 +118,7 @@ export async function erpShipParcelHand(ctx, payload) {
   const codes = o.ships.length ? ' ' + o.ships.join(' ') + ' ' : '';
   await ctx.tx`update ship_parcels set state = 'handed', paid_amt = ${paid}, lines = ${ctx.tx.json(o.lines)}, ship_codes = ${codes}, handed_at = now(), handed_by = ${by},
     note = ${str(payload.note).slice(0, 300)} where id = ${p.id}`;
+  try { await trackMark(ctx, p.code); } catch (e) { console.error('bxtrack mark', e); }   // bx-track-1: collected
   return out(ctx, await row(ctx, { id: p.id }));
 }
 
