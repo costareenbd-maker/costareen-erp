@@ -5840,3 +5840,23 @@ appears as "in hand" (the ERP has no landed step for trips - the planned landing
 sub-lines ("counted, QR per carton", "palletised at hub", "our own representative at the airport") are the website's
 generic copy and are not facts the ERP records - website side to fix; place names are English on the Bangla page.
 Tests: shiptrack_test 23/23; ship suites + apps (count of Only-me apps 23 -> 24) green.
+
+## bx-rfq-1 - benndar.com buyer requests (RFQ) inside the Benndar desk (11 Dec 2026, dev)
+
+Owner (11 Dec): no separate admin login on benndar.com; the RFQ inbox is controlled from the ERP; the e-mail per RFQ
+stays as it is. New owner-only tab **RFQ** on the Benndar Express (cargo) Shipments screen, beside চালান / স্টক /
+লাগেজ / পার্টনার / বার্তা: filter নতুন / উত্তর দেওয়া / বন্ধ / সব with counts, list (company, person, country,
+products, quantity, date, status), detail (e-mail, phone, country, products, application, specs, quantity, port,
+message, language, received time in Seoul time), status buttons, "আমার নোট" (saved on the website), and
+"বায়ারকে ইমেইল" = mailto to the buyer with subject "Re: Your RFQ #n - Benndar" and a short English opening.
+Buyers' words are shown as they wrote them (no translation).
+How: handlers/benndarrfq.js (erpBxRfq, erpBxRfqGet, erpBxRfqSet, erpBxRfqConnect) calls the website server to server:
+{url}/api/v1/erp/rfq with header X-Erp-Token. Address = business_config `bxrfq_url` (default https://benndar.com),
+key = business_secrets BENNDAR_RFQ_KEY (write-only from the page's key button, never returned). Nothing is copied
+into the ERP. Gate: "Only me" app `bxrfq`, cargo businesses only, role owner (or platform admin); kept out of the
+manager "act" switch (NOT_ACT). Website side: G:\benndar-site 7faa13f (env RFQ_ERP_TOKEN; empty = off; new rfq.note).
+Local trial: RFQ_SITE_URL (+ RFQ_LOCAL_CARGO=1 for the throwaway DB) in local_server.mjs.
+NOT done: website not deployed yet and the key not set on dev/live (owner yes needed - benndar.com has no dev copy);
+no reply sent from inside the ERP (mailto opens his mail app; replying from info@ needs Gmail "Send mail as");
+no new-RFQ bell/WhatsApp ping in the ERP (the e-mail already does it); paging is 50 per page.
+Tests: bxrfq_test 30/30; apps_test count 24 -> 25; website tests 220/220.

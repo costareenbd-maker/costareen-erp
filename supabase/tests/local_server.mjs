@@ -45,6 +45,22 @@ if (trackBase) {
     return { status: r.status, body: await r.text() };
   });
 }
+// bx-rfq-1 (local trial only): RFQ_SITE_URL=http://127.0.0.1:8031 lets the Benndar desk's RFQ tab talk to a local
+// benndar.com backend for real (set the same address in RFQ → Connection); every other outside call stays fake.
+const rfqBase = (process.env.RFQ_SITE_URL || '').replace(/\/+$/, '');
+if (rfqBase) {
+  H.web.on({ test: (u) => String(u).indexOf(rfqBase + '/api/v1/erp/rfq') === 0 }, async (url, opts) => {
+    const r = await fetch(url, { method: opts.method || 'GET', headers: opts.headers, body: opts.body, signal: AbortSignal.timeout(15000) });
+    return { status: r.status, body: await r.text() };
+  });
+  // RFQ_LOCAL_CARGO=1 (throwaway test DB only): the fixture business becomes a Benndar-style cargo business whose owner is the platform admin
+  if (process.env.RFQ_LOCAL_CARGO === '1') {
+    const fx = JSON.parse(process.env.FIX);
+    await sql`insert into business_config (business_id, key, value) values (${fx.B}, 'business_kind', 'cargo') on conflict (business_id, key) do update set value = 'cargo'`;
+    await sql`insert into platform_admins (user_id) values (${fx.U.owner}) on conflict do nothing`;
+    await sql`update businesses set name = 'Benndar Express' where id = ${fx.B}`;
+  }
+}
 // Stage N7: the Get-it-printed page PUTs the file straight to storage with a signed address; locally the fake storage
 // lives in this process, so the signed address and the file links point back here (PUT /upload/..., GET /file/...)
 deps.storage = { ...H.deps.storage,

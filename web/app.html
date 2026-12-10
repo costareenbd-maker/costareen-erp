@@ -8590,7 +8590,7 @@ function srv(name, args, ok, bad) {
 
 var SRV_ACTIVE = 0, SRV_WRITING = false, SRV_TIMED = {};
 // the same list the server uses to know a call changes nothing (ERP_READS)
-var SRV_READS = /^(erpShipTrack|erpStudio|erpStudioRules|erpStudioVideoUrl|erpContentDesk|erpContentVideoUrl|erpVideoShots|erpBrandDeskAudience|erpBrandDeskInbox|erpBrandDeskThread|erpBrandDeskSaved|erpBrandDeskAudio|erpBrandDeskChannels|erpBrandDeskSites|erpBrandDeskCritiques|erpBrandDeskResults|erpBrandDeskCockpit|erpBrandDeskReels|erpBrandDeskRoutine|erpBrandDeskPlan|erpBrandDeskFit|erpBrandDeskDoc|erpBrandDeskCycles|erpBrandDeskSeries|erpBrandDeskVoiceIdeas|erpBrandDeskStyles|erpBrandDeskLi|erpBrandDeskMedia|erpBrandDeskNews|erpBrandDeskNotes|erpBrandDeskListen|erpBrandDeskCards|erpBrandDeskDrafts|erpBrandDeskSettings|erpBrandDeskLint|erpHolds|erpHoldGet|erpPhoneAlerts|erpWaNumbers|erpBrandDesk|erpBrandDeskShorts|erpBrandDeskVideos|erpBrandDeskPeople|erpBrandDeskIdeas|erpBrandDeskBoard|erpShipmentRepriceCheck|erpReceivePreview|erpSeo|erpReceipts|erpBrief|erpBrain|erpWatch|erpEngine|erpEngineJob|erpSkills|erpAiBrain|erpAiBrainModels|erpLeadForms|erpLeads|erpLeadFind|erpLeadCapture|erpMyUpdates|erpSocialBridges|erpAds|erpAdProfit|erpFactory|erpTaste|erpAdsInterests|erpSocialNet|erpSocialLearn|erpSocialAssets|erpSocialPosts|erpSocialPhotos|erpInboxDigest|erpJointRecvCatalog|erpSitePages|erpBalanceSheet|erpProductFields|erpProductAi|erpMetaConnect|erpInboxFeatureMap|erpBookings|erpInbox|erpInboxOpen|erpInboxChannels|erpChatOrders|erpInboxStats|erpAiWork|erpCommissionSales|erpFdCards|erpLineMargins|erpFd19Profit|erpFdInventory|erpFd22Analytics|erpNavigator|erpSellers|erpFollowups|erpCustomerInsight|erpPreorders|erpCashUps|erpAskingPrices|erpSystemCheck|erpAnalytics|erpCommission|erpHolding|erpLotFunding|erpShipments|erpShipment|erpLots|erpFdHead|erpFdDash|erpReceiveMatch|erpAiReader|erpProductSuggest|erpCatalogue|erpPushList|erpCreators|erpCreatorPortalLink|erpSponsorLink|erpCreatorRequests|erpCreatorEvents|erpCreatorProgramme|erpCreatorPreview|erpCreatorCatalog|erpCreatorSources|erpCreatorClaims|erpApps|erpAppQr|erpFeedback|erpRestockOffers|erpRestockList|erpWarrantyRules|erpWarrantyCard|erpMyLink|erpPlatformRegister|erpPlatformDoctor|erpPlatformCommunity|erpMarketWaiting|erpBoard|erpPlatformDesign|erpResell|erpResellerProgramme|erpLoyalty|erpCustomerPoints|erpRefillDue|erpDeliveryHistory|erpDeliveryHistoryMany|erpPrintKit|erpPrintJobs|erpPrintJob|erpPrintCost|erpSpools|erpPrintRequests|erpJoint|erpJointCatalog|erpJointCard|erpInvoiceDesign|erpInvoicePreview|erpMarket|erpMarketMine|erpMarketRequests|erpMarketHints|erpMarketNames|erpWanted|erpBrand|erpComplianceLog|erpProviderKey|erpNews|erpAccessKeys|erpAccessWarning|erpAdmin|erpAiKeys|erpAlertRules|erpAlerts|erpArena|erpBackupStatus|erpBg|erpBnWords|erpBookedParcels|erpBrandLogo|erpBundle|erpBusinessLinks|erpBusinesses|erpBusinessesDeleted|erpCampaignAudience|erpCampaignGet|erpCampaignList|erpCapital|erpCashBook|erpPayMethods|erpCatalog|erpConnStatus|erpConnections|erpCostBook|erpCourier|erpCourierKeyStatus|erpCurrencies|erpCustomerAccount|erpCustomerCredit|erpCustomerList|erpCustomerPage|erpCustomerStatement|erpCustomers|erpDashboardData|erpDaySales|erpDeliveryOptions|erpDevices|erpDiscontinued|erpDues|erpEvoQr|erpEvoStatus|erpExpenseExport|erpExpenseReceiptUrl|erpExpenses|erpFamilies|erpFighters|erpFormOptions|erpGame|erpGetTheme|erpGoogle|erpHello|erpInstalls|erpInvoice|erpInvoicePdf|erpJob|erpJobs|erpListView|erpLookupCustomer|erpLookupUsage|erpMe|erpMoney|erpNoteFileUrl|erpNotes|erpOwnerChange|erpOwnerChanges|erpParcelLabels|erpParcelPreview|erpPartnerStock|erpPartnership|erpPayReasons|erpPeople|erpPlatform|erpPlatformErrors|erpPnl|erpPnlMonth|erpPoList|erpPoolCatalog|erpProduct|erpProductListShare|erpProductPage|erpProductPhotoUrl|erpProductThumbs|erpProfile|erpQuoteAsset|erpQuoteBoot|erpQuoteGet|erpQuoteList|erpRecentInvoices|erpRecovery|erpReorderPlan|erpRestorePreview|erpReturnPreview|erpRisks|erpSales|erpSearch|erpSecurity|erpSelfTest|erpSerialLookup|erpSerialsFor|erpSessions|erpSetTheme|erpSettingsFull|erpSettingsLists|erpSfPayoutLines|erpSfPayouts|erpShareFile|erpSharedStock|erpSheet|erpStatementPdf|erpStockHistory|erpSupplierPage|erpSuppliers|erpToday|erpUsers|erpWaProductPdf|erpWebMatches|erpWebOrderInvoices|erpWebOrders|erpWebsiteTest)$/;
+var SRV_READS = /^(erpBxRfq|erpBxRfqGet|erpShipTrack|erpStudio|erpStudioRules|erpStudioVideoUrl|erpContentDesk|erpContentVideoUrl|erpVideoShots|erpBrandDeskAudience|erpBrandDeskInbox|erpBrandDeskThread|erpBrandDeskSaved|erpBrandDeskAudio|erpBrandDeskChannels|erpBrandDeskSites|erpBrandDeskCritiques|erpBrandDeskResults|erpBrandDeskCockpit|erpBrandDeskReels|erpBrandDeskRoutine|erpBrandDeskPlan|erpBrandDeskFit|erpBrandDeskDoc|erpBrandDeskCycles|erpBrandDeskSeries|erpBrandDeskVoiceIdeas|erpBrandDeskStyles|erpBrandDeskLi|erpBrandDeskMedia|erpBrandDeskNews|erpBrandDeskNotes|erpBrandDeskListen|erpBrandDeskCards|erpBrandDeskDrafts|erpBrandDeskSettings|erpBrandDeskLint|erpHolds|erpHoldGet|erpPhoneAlerts|erpWaNumbers|erpBrandDesk|erpBrandDeskShorts|erpBrandDeskVideos|erpBrandDeskPeople|erpBrandDeskIdeas|erpBrandDeskBoard|erpShipmentRepriceCheck|erpReceivePreview|erpSeo|erpReceipts|erpBrief|erpBrain|erpWatch|erpEngine|erpEngineJob|erpSkills|erpAiBrain|erpAiBrainModels|erpLeadForms|erpLeads|erpLeadFind|erpLeadCapture|erpMyUpdates|erpSocialBridges|erpAds|erpAdProfit|erpFactory|erpTaste|erpAdsInterests|erpSocialNet|erpSocialLearn|erpSocialAssets|erpSocialPosts|erpSocialPhotos|erpInboxDigest|erpJointRecvCatalog|erpSitePages|erpBalanceSheet|erpProductFields|erpProductAi|erpMetaConnect|erpInboxFeatureMap|erpBookings|erpInbox|erpInboxOpen|erpInboxChannels|erpChatOrders|erpInboxStats|erpAiWork|erpCommissionSales|erpFdCards|erpLineMargins|erpFd19Profit|erpFdInventory|erpFd22Analytics|erpNavigator|erpSellers|erpFollowups|erpCustomerInsight|erpPreorders|erpCashUps|erpAskingPrices|erpSystemCheck|erpAnalytics|erpCommission|erpHolding|erpLotFunding|erpShipments|erpShipment|erpLots|erpFdHead|erpFdDash|erpReceiveMatch|erpAiReader|erpProductSuggest|erpCatalogue|erpPushList|erpCreators|erpCreatorPortalLink|erpSponsorLink|erpCreatorRequests|erpCreatorEvents|erpCreatorProgramme|erpCreatorPreview|erpCreatorCatalog|erpCreatorSources|erpCreatorClaims|erpApps|erpAppQr|erpFeedback|erpRestockOffers|erpRestockList|erpWarrantyRules|erpWarrantyCard|erpMyLink|erpPlatformRegister|erpPlatformDoctor|erpPlatformCommunity|erpMarketWaiting|erpBoard|erpPlatformDesign|erpResell|erpResellerProgramme|erpLoyalty|erpCustomerPoints|erpRefillDue|erpDeliveryHistory|erpDeliveryHistoryMany|erpPrintKit|erpPrintJobs|erpPrintJob|erpPrintCost|erpSpools|erpPrintRequests|erpJoint|erpJointCatalog|erpJointCard|erpInvoiceDesign|erpInvoicePreview|erpMarket|erpMarketMine|erpMarketRequests|erpMarketHints|erpMarketNames|erpWanted|erpBrand|erpComplianceLog|erpProviderKey|erpNews|erpAccessKeys|erpAccessWarning|erpAdmin|erpAiKeys|erpAlertRules|erpAlerts|erpArena|erpBackupStatus|erpBg|erpBnWords|erpBookedParcels|erpBrandLogo|erpBundle|erpBusinessLinks|erpBusinesses|erpBusinessesDeleted|erpCampaignAudience|erpCampaignGet|erpCampaignList|erpCapital|erpCashBook|erpPayMethods|erpCatalog|erpConnStatus|erpConnections|erpCostBook|erpCourier|erpCourierKeyStatus|erpCurrencies|erpCustomerAccount|erpCustomerCredit|erpCustomerList|erpCustomerPage|erpCustomerStatement|erpCustomers|erpDashboardData|erpDaySales|erpDeliveryOptions|erpDevices|erpDiscontinued|erpDues|erpEvoQr|erpEvoStatus|erpExpenseExport|erpExpenseReceiptUrl|erpExpenses|erpFamilies|erpFighters|erpFormOptions|erpGame|erpGetTheme|erpGoogle|erpHello|erpInstalls|erpInvoice|erpInvoicePdf|erpJob|erpJobs|erpListView|erpLookupCustomer|erpLookupUsage|erpMe|erpMoney|erpNoteFileUrl|erpNotes|erpOwnerChange|erpOwnerChanges|erpParcelLabels|erpParcelPreview|erpPartnerStock|erpPartnership|erpPayReasons|erpPeople|erpPlatform|erpPlatformErrors|erpPnl|erpPnlMonth|erpPoList|erpPoolCatalog|erpProduct|erpProductListShare|erpProductPage|erpProductPhotoUrl|erpProductThumbs|erpProfile|erpQuoteAsset|erpQuoteBoot|erpQuoteGet|erpQuoteList|erpRecentInvoices|erpRecovery|erpReorderPlan|erpRestorePreview|erpReturnPreview|erpRisks|erpSales|erpSearch|erpSecurity|erpSelfTest|erpSerialLookup|erpSerialsFor|erpSessions|erpSetTheme|erpSettingsFull|erpSettingsLists|erpSfPayoutLines|erpSfPayouts|erpShareFile|erpSharedStock|erpSheet|erpStatementPdf|erpStockHistory|erpSupplierPage|erpSuppliers|erpToday|erpUsers|erpWaProductPdf|erpWebMatches|erpWebOrderInvoices|erpWebOrders|erpWebsiteTest)$/;
 // crit8-nav (10 Nov 2026): these calls only read when they are sent without a change (the list form) and write with one.
 // The same rule as the server's ERP_READ_WHEN (allow.js): the list form runs beside other reads, sends no one-time key
 // and drops no caches; the changing form stays a write. erpTool and erpBrainFact always write (every branch changes data).
@@ -69643,10 +69643,11 @@ html[data-theme="dark"] .shp :focus-visible{outline-color:#E4FF5A}
   var LANES = [['kr', 'কোরিয়ায়', 'kr'], ['air', 'পথে', 'plane'], ['bd', 'বাংলাদেশে', 'bd'], ['done', 'মিলানো শেষ', 'done']];
   function top(tab) {
     var T = [['', 'চালান', I.box], ['stock', 'স্টক', I.stack], ['bags', 'লাগেজ', I.bag], ['people', 'পার্টনার', I.users], ['notify', 'বার্তা', I.bell]];
+    if (window.bxRfqTab && window.bxRfqTab()) T.push(['rfq', 'RFQ', I.mail]);   // bx-rfq-1
     loadNotify(); var bc = SH.notify && SH.notify.bell ? SH.notify.bell.filter(function (a) { return a.level !== 'info'; }).length : 0;
     var onTeam = /^(team|tmnew|tm\.|gd\.|req)/.test(rt().page);
-    var btn = tab === 'stock' ? '<button type="button" class="sp-pri" data-shp="sinnew">' + I.plus + 'মাল তুলুন</button>' : tab === 'people' ? (onTeam ? (SH.team && SH.team.canEdit ? '<button type="button" class="sp-pri" data-shp="go" data-v="tmnew">' + I.plus + 'নতুন</button>' : '') : '<button type="button" class="sp-pri" data-shp="newperson">' + I.plus + 'নতুন</button>') : tab === 'bags' ? '<button type="button" class="sp-pri" data-shp="newbag">' + I.plus + 'নতুন</button>' : '<button type="button" class="sp-pri" data-shp="go" data-v="new">' + I.plus + 'নতুন</button>';
-    return '<div class="sp-top"><h2>' + (tab === 'stock' ? 'স্টক' : tab === 'people' ? 'ট্রাভেল পার্টনার' : tab === 'bags' ? 'লাগেজ' : tab === 'notify' ? 'বার্তা' : 'চালান') + '</h2><div class="sp-tabs" role="tablist">'
+    var btn = tab === 'rfq' ? '' : tab === 'stock' ? '<button type="button" class="sp-pri" data-shp="sinnew">' + I.plus + 'মাল তুলুন</button>' : tab === 'people' ? (onTeam ? (SH.team && SH.team.canEdit ? '<button type="button" class="sp-pri" data-shp="go" data-v="tmnew">' + I.plus + 'নতুন</button>' : '') : '<button type="button" class="sp-pri" data-shp="newperson">' + I.plus + 'নতুন</button>') : tab === 'bags' ? '<button type="button" class="sp-pri" data-shp="newbag">' + I.plus + 'নতুন</button>' : '<button type="button" class="sp-pri" data-shp="go" data-v="new">' + I.plus + 'নতুন</button>';
+    return '<div class="sp-top"><h2>' + (tab === 'rfq' ? 'RFQ' : tab === 'stock' ? 'স্টক' : tab === 'people' ? 'ট্রাভেল পার্টনার' : tab === 'bags' ? 'লাগেজ' : tab === 'notify' ? 'বার্তা' : 'চালান') + '</h2><div class="sp-tabs" role="tablist">'
       + T.map(function (x) { return '<button type="button" data-shp="go" data-v="' + x[0] + '" class="' + (tab === x[0] ? 'on' : '') + '">' + x[2] + x[1] + (x[0] === 'notify' && bc ? '<span class="sp-badge">' + bn(bc) + '</span>' : '') + '</button>'; }).join('') + '</div>' + btn + '</div>';
   }
   function findBar() { return '<form class="sp-find" id="sp_findf"><label>' + I.search + '<input id="sp_q" placeholder="কোড বা ফোন লিখুন" autocomplete="off" enterkeyhint="go" aria-label="খুঁজুন"></label><button type="button" class="sp-pri" data-shp="scan" aria-label="স্ক্যান">' + I.qr + '<span>স্ক্যান</span></button></form>'; }
@@ -70071,9 +70072,11 @@ html[data-theme="dark"] .shp :focus-visible{outline-color:#E4FF5A}
     if (page === 'people' || /^p\./.test(page) || page === 'pnew' || /^pe\./.test(page) || page === 'team' || page === 'tmnew' || /^tm\./.test(page) || page === 'req' || /^gd\./.test(page)) tab = 'people';
     else if (page === 'bags' || page === 'bnew' || /^b\./.test(page)) tab = 'bags';
     else if (page === 'notify') tab = 'notify';
+    else if (/^rfq(\.|$)/.test(page) && window.bxRfqTab && window.bxRfqTab()) tab = 'rfq';   // bx-rfq-1
     else if (page === 'stock' || page === 'sin' || page === 'places' || page === 'send' || /^g\.\d+/.test(page) || /^pc\./.test(page)) tab = 'stock';   // benstock-1/2/3
     if (tab === 'stock') list = top('stock') + stockView(/^g\.\d+/.test(page) ? Number(page.split('.')[1]) : 0);
     else if (tab === 'people') list = top('people') + (page === 'req' ? reqView() : page === 'team' || page === 'tmnew' || /^tm\./.test(page) || /^gd\./.test(page) ? teamView(/^tm\./.test(page) ? Number(page.slice(3)) : 0) : peopleView(/^p\./.test(page) ? Number(page.slice(2)) : 0));
+    else if (tab === 'rfq') { var rq = window.bxRfqView(page, wide()); list = top('rfq') + rq.list; }   // bx-rfq-1
     else if (tab === 'bags') list = top('bags') + bagsView(/^b\./.test(page) ? page.slice(2).split('.')[0] : '');
     else list = top(tab) + findBar() + listView(r.code);
     if (r.code) {
@@ -70094,6 +70097,7 @@ html[data-theme="dark"] .shp :focus-visible{outline-color:#E4FF5A}
     else if (/^pe\./.test(page)) detail = SH.person && SH.person.id === Number(page.slice(3)) ? personEdit(SH.person) : (loadPerson(Number(page.slice(3))), '<div class="sp-wait">লোড হচ্ছে…</div>');
     else if (/^p\./.test(page)) { var id = Number(page.slice(2)); detail = SH.person && SH.person.id === id ? personView(SH.person) : (loadPerson(id), '<div class="sp-wait">লোড হচ্ছে…</div>'); }
     else if (/^b\./.test(page)) { var bc = page.slice(2).split('.'); detail = SH.bag && SH.bag.code === bc[0] ? (bc[1] === 'replace' && canMoney() ? bagReplaceView(SH.bag) : bagView(SH.bag)) : (loadBag(bc[0]), '<div class="sp-wait">লোড হচ্ছে…</div>'); }
+    if (tab === 'rfq') detail = rq.detail;   // bx-rfq-1
     if (wide() && !detail) return '<div class="shp">' + list + '</div>';
     if (wide()) return '<div class="shp"><div class="sp-split"><div>' + list + '</div><aside class="sp-pane">' + detail + '</aside></div></div>';
     return '<div class="shp">' + (detail || list) + '</div>';
@@ -72438,6 +72442,150 @@ html[data-theme="dark"] .dkx-in,html[data-theme="dark"] .dkx-ta{background:#1213
       toast(r.sent ? 'ওয়েবসাইটে পাঠানো হলো' : r.held ? 'এখনো পাঠানোর মতো হয়নি' : 'পাঠানো গেল না, পরে আবার চেষ্টা হবে', !r.sent && !r.held);
       if (window.bxTrackPaint) window.bxTrackPaint({ on: r.on, configured: r.configured, rows: r.rows });
     }, function (e) { b.disabled = false; b.textContent = 'এখনই পাঠান'; toast(esc2(errOf(e)), true); });
+  });
+})();
+</script>
+<!-- bx-rfq-1: benndar.com buyer requests (RFQ) inside the Benndar desk - owner-only tab on Shipments (handlers/benndarrfq.js) -->
+<style>
+.shp .bxr-row .sp-mid{min-width:0}
+.shp .bxr-row .bxr-co{font-weight:700;font-size:15px;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.shp .bxr-row .bxr-sub{display:block;color:var(--sp-ink3);font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.shp .bxr-row .bxr-when{margin-left:auto;flex:none;text-align:right;font-size:13px;color:var(--sp-ink3)}
+.shp .bxr-row.sel{outline:2px solid var(--sp-ink)}
+.shp .bxr-st{display:inline-block;font-size:13px;font-weight:700;border-radius:999px;padding:3px 10px;margin-top:4px}
+.shp .bxr-st.s-new{background:#E4FF5A;color:#17181C}.shp .bxr-st.s-replied{background:#DDF3E4;color:#15703A}.shp .bxr-st.s-closed{background:var(--sp-s2);color:var(--sp-ink3)}
+.shp .bxr-kv{display:grid;grid-template-columns:minmax(96px,max-content) 1fr;gap:8px 14px;padding:4px 16px 16px;margin:0;font-size:14.5px}
+.shp .bxr-kv dt{color:var(--sp-ink3)}.shp .bxr-kv dd{margin:0;word-break:break-word;white-space:pre-wrap}
+.shp .bxr-kv a{color:var(--fd-accent,#5748E6);font-weight:600}
+.shp .bxr-seg{display:flex;gap:6px;padding:4px 16px 14px;flex-wrap:wrap}
+.shp .bxr-seg button{height:44px;padding:0 14px;border-radius:12px;border:1px solid var(--sp-line);background:var(--sp-card);font-weight:600}
+.shp .bxr-seg button.on{background:var(--sp-ink);color:var(--sp-card);border-color:var(--sp-ink)}
+.shp .bxr-box{padding:4px 16px 16px;display:flex;flex-direction:column;gap:10px}
+.shp .bxr-box textarea,.shp .bxr-box input{width:100%;box-sizing:border-box;border:1px solid var(--sp-line);border-radius:12px;padding:10px 12px;font:inherit;background:var(--sp-card);color:var(--sp-ink)}
+.shp .bxr-box textarea{min-height:88px;resize:vertical}
+.shp .bxr-box label{font-size:13.5px;color:var(--sp-ink3);font-weight:600}
+.shp .bxr-acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.shp .bxr-acts a.sp-pri{text-decoration:none;color:var(--sp-card)}
+.shp .bxr-head{display:flex;align-items:flex-start;gap:10px;margin:4px 0 0}
+.shp .bxr-head h3{margin:0;font-size:20px;line-height:1.25}
+.shp .bxr-head small{display:block;color:var(--sp-ink3);font-size:14px;font-weight:500;margin-top:2px}
+.shp .bxr-more{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:10px 0}
+</style>
+<script>
+(function () {
+  var RQ = { data: null, status: 'new', page: 1, cur: null, busy: '', err: '', noteFor: 0 };
+  var ST = { new: 'নতুন', replied: 'উত্তর দেওয়া', closed: 'বন্ধ' };
+  var PROD = { 'pvc-rigid-film': 'PVC rigid film', 'pvc-film': 'PVC film', 'nylon-film': 'Nylon film', 'bopp-film': 'BOPP film', 'aluminium-foil': 'Aluminium foil', 'hardener-adhesive': 'Hardener adhesive', 'flexible-adhesive': 'Flexible adhesive' };
+  var MAIL = '<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3.5 6.5L12 13l8.5-6.5"/></svg>';
+  var BACK = '<svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>';
+  var KEYI = '<svg viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M16 7l3 3"/></svg>';
+  function e(t) { return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function bnn(n) { return typeof bn === 'function' ? bn(n) : String(n); }
+  function when(v, full) {
+    if (!v) return '';
+    var s = String(v); if (!/[zZ]|[+-]\d\d:?\d\d$/.test(s)) s += 'Z';
+    try { return new Date(s).toLocaleString('en-GB', full ? { timeZone: 'Asia/Seoul', day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' } : { timeZone: 'Asia/Seoul', day: 'numeric', month: 'short' }); } catch (x) { return ''; }
+  }
+  function prods(a) { return (a || []).map(function (p) { return PROD[p] || p; }).join(', '); }
+  window.bxRfqTab = function () {
+    if (typeof ME === 'undefined' || !ME) return false;
+    if (ME.platform) return true;
+    var off = (ME.apps && ME.apps.off) || [];
+    return off.indexOf('bxrfq') < 0;
+  };
+  function rp() { if (typeof repaint === 'function') repaint(); }
+  function load(force) {
+    if (RQ.busy === 'list' || (RQ.data && !force)) return;
+    RQ.busy = 'list'; RQ.err = '';
+    srv('erpBxRfq', [{ status: RQ.status, page: RQ.page }], function (r) { RQ.busy = ''; RQ.data = r; rp(); },
+      function (x) { RQ.busy = ''; RQ.err = errOf(x); RQ.data = { failed: true, items: [], counts: {} }; rp(); });
+  }
+  function loadOne(id) {
+    if (RQ.busy === 'one:' + id) return;
+    var hit = RQ.data && RQ.data.items ? RQ.data.items.filter(function (x) { return x.id === id; })[0] : null;
+    if (hit) { RQ.cur = hit; return; }
+    RQ.busy = 'one:' + id;
+    srv('erpBxRfqGet', [{ id: id }], function (r) { RQ.busy = ''; RQ.cur = r; rp(); }, function (x) { RQ.busy = ''; RQ.cur = { id: id, failed: errOf(x) }; rp(); });
+  }
+  function pill(s) { return '<span class="bxr-st s-' + e(s) + '">' + e(ST[s] || s) + '</span>'; }
+  function listHtml(selId) {
+    load();
+    var d = RQ.data, c = (d && d.counts) || {}, total = (c.new || 0) + (c.replied || 0) + (c.closed || 0);
+    var h = '<div class="sp-filter">' + [['new', 'নতুন'], ['replied', 'উত্তর দেওয়া'], ['closed', 'বন্ধ'], ['', 'সব']].map(function (f) {
+      var n = f[0] ? c[f[0]] : total;
+      return '<button type="button" data-bxr="filter" data-v="' + f[0] + '" class="' + (RQ.status === f[0] ? 'on' : '') + '">' + f[1] + (d && !d.failed && d.configured ? ' ' + bnn(n || 0) : '') + '</button>';
+    }).join('') + '<button type="button" data-shp="go" data-v="rfq.conn" aria-label="কানেকশন">' + KEYI + '</button></div>';
+    if (!d) return h + '<div class="sp-wait">লোড হচ্ছে…</div>';
+    if (d.failed) return h + '<div class="sp-banner b-bad"><div>' + e(RQ.err) + '</div></div>';
+    if (!d.configured) return h + '<div class="sp-empty">ওয়েবসাইটের কী বসানো হয়নি।<div style="margin-top:12px"><button type="button" class="sp-pri" data-shp="go" data-v="rfq.conn">' + KEYI + 'কী বসান</button></div></div>';
+    if (!d.items.length) return h + '<div class="sp-empty" style="margin-top:12px">' + (RQ.status ? ST[RQ.status] + ' কোনো RFQ নেই।' : 'এখনো কোনো RFQ আসেনি।') + '</div>';
+    h += d.items.map(function (r) {
+      return '<button type="button" class="sp-row bxr-row' + (selId === r.id ? ' sel' : '') + '" data-shp="go" data-v="rfq.' + r.id + '"><span class="sp-mid" data-noi18n>'
+        + '<span class="bxr-co">' + e(r.company) + '</span><span class="bxr-sub">' + e(r.name) + ' · ' + e(r.country) + '</span><span class="bxr-sub">' + e(prods(r.products)) + (r.quantity ? ' · ' + e((r.quantity + ' ' + r.unit).trim()) : '') + '</span></span>'
+        + '<span class="bxr-when">' + e(when(r.at)) + '<br>' + pill(r.status) + '</span></button>';
+    }).join('');
+    var pages = Math.ceil((d.total || 0) / (d.pageSize || 50));
+    if (pages > 1) h += '<div class="bxr-more"><button type="button" class="sp-sec" data-bxr="page" data-v="' + (RQ.page - 1) + '"' + (RQ.page <= 1 ? ' disabled' : '') + '>আগের</button><span>' + bnn(RQ.page) + ' / ' + bnn(pages) + '</span><button type="button" class="sp-sec" data-bxr="page" data-v="' + (RQ.page + 1) + '"' + (RQ.page >= pages ? ' disabled' : '') + '>পরের</button></div>';
+    return h;
+  }
+  function replyLink(r) {
+    var subj = 'Re: Your RFQ #' + r.id + ' - Benndar';
+    var body = 'Dear ' + r.name + ',\n\nThank you for your request for ' + prods(r.products) + (r.quantity ? ' (' + (r.quantity + ' ' + r.unit).trim() + ')' : '') + (r.port ? ' to ' + r.port : '') + '.\n\n\n\nBest regards,\nBenndar\nhttps://benndar.com';
+    return 'mailto:' + encodeURIComponent(r.email).replace(/%40/g, '@') + '?subject=' + encodeURIComponent(subj) + '&body=' + encodeURIComponent(body);
+  }
+  function detailHtml(id, wide) {
+    var back = wide ? '' : '<button type="button" class="sp-back ph" data-shp="go" data-v="rfq">' + BACK + 'ফিরে যান</button>';
+    if (!RQ.cur || RQ.cur.id !== id) { loadOne(id); if (!RQ.cur || RQ.cur.id !== id) return back + '<div class="sp-wait">লোড হচ্ছে…</div>'; }
+    var r = RQ.cur;
+    if (r.failed) return back + '<div class="sp-banner b-bad"><div>' + e(r.failed) + '</div></div>';
+    var kv = [['ইমেইল', '<a href="mailto:' + e(r.email) + '">' + e(r.email) + '</a>'], ['ফোন', r.phone ? '<a href="tel:' + e(r.phone.replace(/[^0-9+]/g, '')) + '">' + e(r.phone) + '</a>' : ''], ['দেশ', e(r.country)],
+      ['প্রোডাক্ট', e(prods(r.products))], ['ব্যবহার', e(r.application)], ['স্পেক', e(r.specs)], ['পরিমাণ', e((r.quantity + ' ' + r.unit).trim())],
+      ['পোর্ট', e(r.port)], ['মেসেজ', e(r.message)], ['ভাষা', r.lang === 'ko' ? '한국어' : 'English'], ['এসেছে', e(when(r.at, true))]];
+    var note = RQ.noteFor === r.id && RQ.noteDraft != null ? RQ.noteDraft : r.note;
+    return back + '<div class="bxr-head" data-noi18n><div><h3>' + e(r.company) + '</h3><small>' + e(r.name) + ' · RFQ #' + r.id + '</small></div><span style="margin-left:auto">' + pill(r.status) + '</span></div>'
+      + '<div class="bxr-acts"><a class="sp-pri" href="' + e(replyLink(r)) + '" data-bxr="reply" data-v="' + r.id + '">' + MAIL + 'বায়ারকে ইমেইল</a></div>'
+      + '<section class="sp-card"><h4>অবস্থা</h4><div class="bxr-seg" role="group">' + ['new', 'replied', 'closed'].map(function (s) {
+        return '<button type="button" data-bxr="status" data-v="' + s + '" aria-pressed="' + (r.status === s) + '" class="' + (r.status === s ? 'on' : '') + '"' + (RQ.busy === 'set' ? ' disabled' : '') + '>' + ST[s] + '</button>'; }).join('') + '</div></section>'
+      + '<section class="sp-card"><h4>অনুরোধ</h4><dl class="bxr-kv" data-noi18n>' + kv.filter(function (x) { return x[1]; }).map(function (x) { return '<dt data-i18n>' + x[0] + '</dt><dd>' + x[1] + '</dd>'; }).join('') + '</dl></section>'
+      + '<section class="sp-card"><h4>আমার নোট</h4><div class="bxr-box"><textarea id="bxr_note" maxlength="2000" aria-label="আমার নোট" data-noi18n>' + e(note) + '</textarea><div><button type="button" class="sp-sec" data-bxr="note"' + (RQ.busy === 'set' ? ' disabled' : '') + '>সেভ করুন</button></div></div></section>';
+  }
+  function connHtml(wide) {
+    var d = RQ.data || {}, back = wide ? '' : '<button type="button" class="sp-back ph" data-shp="go" data-v="rfq">' + BACK + 'ফিরে যান</button>';
+    return back + '<section class="sp-card"><h4>' + KEYI + 'ওয়েবসাইট কানেকশন</h4><div class="bxr-box">'
+      + '<label for="bxr_url">ঠিকানা</label><input id="bxr_url" inputmode="url" autocomplete="off" value="' + e(d.url || 'https://benndar.com') + '">'
+      + '<label for="bxr_key">কী</label><input id="bxr_key" type="password" autocomplete="new-password" placeholder="' + (d.configured ? '•••••••• (বসানো আছে)' : '') + '">'
+      + '<div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="sp-pri" data-bxr="conn">সেভ করুন</button>' + (d.configured ? '<button type="button" class="sp-sec" data-bxr="unkey">কী মুছুন</button>' : '') + '</div></div></section>';
+  }
+  window.bxRfqView = function (page, wide) {
+    var m = /^rfq\.(\d+)$/.exec(page), sel = m ? Number(m[1]) : 0;
+    var detail = page === 'rfq.conn' ? connHtml(wide) : sel ? detailHtml(sel, wide) : '';
+    return { list: listHtml(sel), detail: detail };
+  };
+  function set(args, msg) {
+    var r = RQ.cur; if (!r || RQ.busy === 'set') return;
+    RQ.busy = 'set'; rp();
+    srv('erpBxRfqSet', [Object.assign({ id: r.id }, args)], function (x) {
+      RQ.busy = ''; RQ.cur = x; RQ.noteFor = 0; RQ.noteDraft = null; RQ.data = null; toast(msg); rp();
+    }, function (x) { RQ.busy = ''; toast(e(errOf(x)), true); rp(); });
+  }
+  document.addEventListener('input', function (ev) { if (ev.target && ev.target.id === 'bxr_note' && RQ.cur) { RQ.noteFor = RQ.cur.id; RQ.noteDraft = ev.target.value; } });
+  document.addEventListener('click', function (ev) {
+    var b = ev.target && ev.target.closest ? ev.target.closest('[data-bxr]') : null;
+    if (!b || b.disabled) return;
+    var k = b.getAttribute('data-bxr'), v = b.getAttribute('data-v');
+    if (k === 'filter') { RQ.status = v; RQ.page = 1; RQ.data = null; rp(); return; }
+    if (k === 'page') { RQ.page = Math.max(1, Number(v) || 1); RQ.data = null; rp(); return; }
+    if (k === 'status') { if (RQ.cur && RQ.cur.status !== v) set({ status: v }, 'অবস্থা বদলানো হলো'); return; }
+    if (k === 'note') { var t = document.getElementById('bxr_note'); set({ note: t ? t.value : '' }, 'নোট সেভ হলো'); return; }
+    if (k === 'conn' || k === 'unkey') {
+      var u = document.getElementById('bxr_url'), kk = document.getElementById('bxr_key');
+      var a = k === 'unkey' ? { clearKey: true } : { url: u ? u.value : '', key: kk ? kk.value : '' };
+      b.disabled = true;
+      srv('erpBxRfqConnect', [a], function (r) {
+        RQ.data = null; RQ.cur = null; toast(k === 'unkey' ? 'কী মুছে ফেলা হলো' : 'সেভ হলো');
+        if (r.configured && k === 'conn') location.hash = '#/ship/rfq'; else rp();
+      }, function (x) { b.disabled = false; toast(e(errOf(x)), true); });
+    }
   });
 })();
 </script>
