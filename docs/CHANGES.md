@@ -5860,3 +5860,6 @@ NOT done: website not deployed yet and the key not set on dev/live (owner yes ne
 no reply sent from inside the ERP (mailto opens his mail app; replying from info@ needs Gmail "Send mail as");
 no new-RFQ bell/WhatsApp ping in the ERP (the e-mail already does it); paging is 50 per page.
 Tests: bxrfq_test 30/30; apps_test count 24 -> 25; website tests 220/220.
+**LIVE 11 Dec 2026 (#105, owner "Yes, go live"):** benndar.com key set (7679b92 passes RFQ_ERP_TOKEN), same key in the live
+Benndar Express business, function file-by-file + page from the #103 live source. Live check: 1 RFQ read from the website.
+Dev keeps no key (real buyers). Release notes: G:\MACMINI-AI-HANDOFF.md #105.
