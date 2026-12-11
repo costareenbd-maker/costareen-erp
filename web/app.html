@@ -67751,7 +67751,8 @@ html:root[data-theme="dark"] body #bc_root .pl-sh .pl-card .ph:not(.ph-reel){bac
     if (c && c.busy) { (c.wait = c.wait || []).push(cb); return; }
     if (c && c.err && Date.now() - c.t < 30000) return cb(c);   // kst-1: a failed read waits 30 s before asking again (it asked without pause)
     c = CACHE[k] = { busy: 1, wait: [cb] };
-    srv('erpBrandDeskLine', [{ start: start - 1, days: days + 2 }],   // the bridge counts Bangladesh days; a day wider each side covers the Korean ones function (r) { c.busy = 0; c.items = (r && r.items) || []; c.t = Date.now(); var w = c.wait; c.wait = []; w.forEach(function (f) { f(c); }); },
+    srv('erpBrandDeskLine', [{ start: start - 1, days: days + 2 }],   // the bridge counts Bangladesh days; a day wider each side covers the Korean ones
+      function (r) { c.busy = 0; c.items = (r && r.items) || []; c.t = Date.now(); var w = c.wait; c.wait = []; w.forEach(function (f) { f(c); }); },
       function (er) { c.busy = 0; c.err = (er && er.message) || 'আনা গেল না।'; c.t = Date.now(); var w = c.wait; c.wait = []; w.forEach(function (f) { f({ err: c.err }); });
         setTimeout(function () { if (CACHE[k] === c) { delete CACHE[k]; lastSig = ''; soon(); } }, 30000); });
   }
