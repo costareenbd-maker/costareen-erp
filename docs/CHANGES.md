@@ -5899,3 +5899,12 @@ Dev keeps no key (real buyers). Release notes: G:\MACMINI-AI-HANDOFF.md #105.
   the 500+ blocks wrap each other in order, so lazy-loading screens is a project of its own); Noto Sans Bengali as woff2
   (TTF today); the Pretendard font (290 KB) loads on the brand desk; the Mac dev database was not reachable from this PC
   (ssh refused), so the index was applied on the dev database in the cloud project only. Not live.
+
+- Result on the dev ERP (devsync deployed 610c1d7; Lighthouse mobile, 2 clean runs after the CDN caught up):
+  performance 30 -> 52-55, first paint 10.2 s -> 1.8-1.9 s, blocking time 1.5 s -> 0.47-0.83 s, SEO 82 -> 100,
+  best practices 100. Largest paint 6.3-14.6 s (the brand desk's own data calls, e.g. erpBrandDeskPlan 455 KB / 4.5 s,
+  decide it). Brand desk settings answer 1,564 KB -> 441 KB. Page 6.0 MB -> 73 KB; a reopen re-fetches only the page.
+  13 screens clicked on dev (desktop + phone, Demo 3D Shop + brand desk): same text as before, 0 console errors.
+- Live release needs: the live page kit must run deploy/split.mjs after minify and upload /a/; the live _headers needs
+  the /a/ + /fonts rules and the cloudflareinsights CSP entries; function file branddesk.js; migration 200 on the live
+  database (postgres + tenant DBs). Owner's yes first.
