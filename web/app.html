@@ -5,6 +5,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>ERP</title>
+<meta name="description" content="Sales, stock, money and reports for your business in one place.">
 <meta name="theme-color" content="#00565A">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png">
@@ -20,11 +21,8 @@ if(L&&(/^#\/branddesk\b/.test(h)||(!tab&&!/^#\/(?!dash\b|home\b|branddesk\b)[a-z
 <style>html.bd-landing #app,html.bd-landing #toast,html.bd-landing #tabbar{visibility:hidden!important}
 html.bd-landing:not(.bn-splash) body::after{content:"";position:fixed;left:50%;top:50%;width:28px;height:28px;margin:-14px 0 0 -14px;border-radius:50%;border:3px solid rgba(120,124,135,.28);border-top-color:#17181C;animation:bdLandSpin .8s linear infinite;z-index:2147483000}
 @keyframes bdLandSpin{to{transform:rotate(360deg)}}@media (prefers-reduced-motion:reduce){html.bd-landing:not(.bn-splash) body::after{animation:none}}</style>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
-<noscript><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet"></noscript>
+<!-- perf-1 (15 Dec 2026): Inter is served from /fonts (fd-1 @font-face); the Google Fonts copy and its preconnects are gone.
+     The Supabase library moved to the end of the first screen's markup: it no longer holds back the first paint. -->
 <style>
 /* ===================================================================
    ERP. Colours are the validated data-viz palette: categorical
@@ -696,6 +694,7 @@ d.addEventListener('pointerdown',function(){if(Date.now()-t0>600&&!d.classList.c
   <button type="button" data-tab="apps"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg><span>Apps</span></button>
   <button type="button" data-tab="__menu"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span>More</span></button>
 </nav>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 
 <script>
 // =====================================================================

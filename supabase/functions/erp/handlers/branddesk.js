@@ -493,9 +493,18 @@ export async function erpBrandDeskDecide(ctx, payload) {
 }
 
 // brand-7: settings live in the brand core database on the Mac; the ERP is the screen and checks every number first
+// perf-1 (15 Dec 2026): the Mac's settings row also carries its own working ledgers (viral_*, pc_media_*, media_mac_*:
+// ~1 MB on the owner's desk). No screen reads them, so they stay on the Mac and the desk opens without them.
+const MAC_ONLY = /^(viral_|pc_media_|media_mac_)/;
+function slimSettings(j) {
+  if (!j || !j.settings || typeof j.settings !== 'object') return j;
+  const settings = {};
+  for (const [k, v] of Object.entries(j.settings)) if (!MAC_ONLY.test(k)) settings[k] = v;
+  return { ...j, settings };
+}
 export async function erpBrandDeskSettings(ctx) {
   await gate(ctx);
-  return bridge(ctx, '/settings');
+  return slimSettings(await bridge(ctx, '/settings'));
 }
 export async function erpBrandDeskWeights(ctx, payload) {
   await gate(ctx);
@@ -512,13 +521,13 @@ export async function erpBrandDeskWeights(ctx, payload) {
   }
   const sum = Object.values(clean).reduce((a, b) => a + b, 0);
   if (sum !== 100) throw new Error(netName(platform) + '-এর ভাগ মিলে ' + bnNum(sum) + ' হলো; ১০০ হতে হবে।');
-  return bridge(ctx, '/settings/weights', { platform, weights: clean });
+  return slimSettings(await bridge(ctx, '/settings/weights', { platform, weights: clean }));
 }
 export async function erpBrandDeskCadence(ctx, payload) {
   await gate(ctx);
   const level = str(payload && payload.level);
   if (!['start', 'scale'].includes(level)) throw new Error('“শুরু” বা “বাড়ানো” বাছুন।');
-  return bridge(ctx, '/settings/cadence', { level });
+  return slimSettings(await bridge(ctx, '/settings/cadence', { level }));
 }
 export async function erpBrandDeskLint(ctx, payload) {
   await gate(ctx);

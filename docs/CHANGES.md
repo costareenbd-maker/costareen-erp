@@ -5868,3 +5868,34 @@ Dev keeps no key (real buyers). Release notes: G:\MACMINI-AI-HANDOFF.md #105.
 - A bag's page now has a "ট্যাগ প্রিন্ট" card with three buttons: small tag for the ID slot on the back of the bag, big sheet for inside the bag, or both on one page. The small tag's size is typed in mm (default 54 × 34, kept on that device, 25-120 × 15-90); QR, code, nickname and bag number scale to fit, and a warning shows when the QR would be under 20 mm. Same code + QR as before; nothing in the database changed.
 - Not done: QR still points at the ERP address (erp.costareen.com/#/ship/BG-…); the owner has not chosen a Benndar short link yet. Not clicked through in the running app (test scratch env missing); print layout checked in a headless browser. Not live.
 - Same day: owner measured the slot paper = 40 × 18 mm (now the default). 0.2 mm clear edge all round, nothing printed outside the paper; the cut line sits just outside the edge; QR 17.6 mm; small-QR warning now under 15 mm.
+
+2026-12-15 — perf-1: the page opens faster (dev; owner asked for the speed fixes from the "30 fixes" reel)
+- Measured first (Lighthouse mobile, dev ERP): performance 30, first paint 10.2 s, largest paint 14.8 s, blocking 1.5 s,
+  3.3 MB moved. Cause: the whole app is one 6 MB HTML page (1.7 MB compressed) fetched again on every open
+  (index.html is no-cache), and nothing can paint until all of it has arrived.
+- Split on publish (deploy/split.mjs, after minify.mjs in `deploy.py web`): web/app.html stays one file; the published
+  page keeps the head and the first small blocks inline (theme, splash, boot) and puts each long run of script/style
+  blocks into /a/r<n>.<content hash>.js|css. The page itself is ~73 KB; the four /a/ files are kept a year
+  (_headers immutable) and by the service worker (cache-first for /a/, an older file of the same part is dropped), so a
+  reopen fetches ~73 KB instead of ~1.7 MB. Script order, timing (still synchronous, same place) and the cascade are
+  unchanged; each run is compiled once at publish time and a clash stops the deploy.
+- Head: the Google Fonts copy of Inter and its two preconnects are gone (Inter already comes from /fonts, fd-1); the
+  Supabase library moved from the head to just before the first big script (it no longer holds back the first paint);
+  a neutral meta description (no business name: every business uses this page).
+- Caching: /fonts, /icons, /vendor one week (+ stale-while-revalidate) instead of re-asking on every open.
+- robots.txt (allow all, valid file; before, the address answered with the app page). CSP lets the Cloudflare
+  analytics beacon run (live showed a CSP error for it in the console on every open).
+- Brand desk: erpBrandDeskSettings (and the weights / cadence answers) no longer carry the Mac's own ledgers
+  (viral_*, pc_media_*, media_mac_*): ~1 MB on the owner's desk, read by no screen. Test added (branddesk_test 264/264).
+- Database: 200_perf_indexes.sql - erp_errors (business_id, at desc) for the alerts/bell reads on every open (EXPLAIN on
+  the dev DB: seq scan 0.42 ms -> index scan 0.11 ms on 951 rows; grows with the table), and cron.job_run_details
+  (jobid, start_time desc) for Platform > Health, skipped with a notice where the role may not index the cron schema
+  (it was skipped on the dev DB). Looked at and left: business_config, invoices, invoice_lines, payments, stock_* are
+  already indexed for their hot reads; the inbox timer reads had no rows on dev to measure.
+- Already there (left as is): splash/app shell paints from the head (bn-splash), dark/light set before paint, font-display
+  swap on every face, gzip/brotli on the API (Cloudflare), Cloudflare CDN for the page, service worker, lazy-loaded
+  games / barcode reader / Bangla web fonts, data never cached in the browser.
+- Not done: code-splitting the app itself (the 3.6 MB main script still has to arrive and run before the first screen;
+  the 500+ blocks wrap each other in order, so lazy-loading screens is a project of its own); Noto Sans Bengali as woff2
+  (TTF today); the Pretendard font (290 KB) loads on the brand desk; the Mac dev database was not reachable from this PC
+  (ssh refused), so the index was applied on the dev database in the cloud project only. Not live.

@@ -160,7 +160,7 @@ def step_web():
                    ERP_OPEN_KEY=os.environ.get('ERP_DEV_OPEN_KEY', ''))   # demo data only: the dev page opens with no sign-in
     subprocess.check_call([sys.executable, os.path.join(ROOT, 'web', 'build.py')], env=env)
     out = tempfile.mkdtemp(prefix='erp-web-')
-    for f in ['index.html', 'manifest.webmanifest', 'sw.js', '_headers', 'check.html', 'land.html', 'join.html', 'my.html', 'confirm.html', 'lite.html', 'doctor.html', 'doctor-data.js', 'quote.html', 'find.html', 'ideas.html', 'choose.html', 'colour-math.js', 'colour-data.js', 'chat-widget.js', 'order.html', 'item.html', 'print.html', 'design.html', 'creator.html', 'sponsor.html', 'investor.html', 'fd-public.css', 'help-guides.js', 'privacy.html', 'data-deletion.html', 'hold.html', 'review.html']:
+    for f in ['index.html', 'manifest.webmanifest', 'sw.js', '_headers', 'check.html', 'land.html', 'join.html', 'my.html', 'confirm.html', 'lite.html', 'doctor.html', 'doctor-data.js', 'quote.html', 'find.html', 'ideas.html', 'choose.html', 'colour-math.js', 'colour-data.js', 'chat-widget.js', 'order.html', 'item.html', 'print.html', 'design.html', 'creator.html', 'sponsor.html', 'investor.html', 'fd-public.css', 'help-guides.js', 'privacy.html', 'data-deletion.html', 'hold.html', 'review.html', 'robots.txt']:
         shutil.copy(os.path.join(ROOT, 'web', f), out)
     shutil.copytree(os.path.join(ROOT, 'web', 'icons'), os.path.join(out, 'icons'))
     shutil.copytree(os.path.join(ROOT, 'web', 'brand'), os.path.join(out, 'brand'))     # sponsoring brands' logos (creator / sponsor pages)
@@ -173,6 +173,9 @@ def step_web():
     # Stage 1e: only the published copy is minified (the source stays readable); a failed minify stops the deploy
     games = [os.path.join(out, 'games', f) for f in os.listdir(os.path.join(out, 'games')) if f.endswith('.js')]
     subprocess.check_call(['node', os.path.join(ROOT, 'deploy', 'minify.mjs'), os.path.join(out, 'index.html')] + games)
+    # perf-1 (15 Dec 2026): the page's long script/style runs go to /a/<hash>.js|css (kept a year, see _headers); the page
+    # itself drops from ~6 MB to ~75 KB, so the first paint no longer waits for the whole app. A run that does not compile stops it.
+    subprocess.check_call(['node', os.path.join(ROOT, 'deploy', 'split.mjs'), os.path.join(out, 'index.html')])
     # never publish web/.env.local, web/src, web/original or the old app
     for proj in ([PAGES_PROJECT] if DEV else [PAGES_PROJECT, PUBLIC_PROJECT]):
         if proj == PUBLIC_PROJECT or DEV:

@@ -47,6 +47,26 @@ self.addEventListener('fetch', function (e) {
 
   // Static shell files only. Anything else (Supabase API, auth) goes straight
   // to the network untouched.
+  // perf-1: the page's own script and style files (/a/<name>.<content hash>.js|css) never change under one name, so the
+  // phone keeps every one it has used: a reopen reads them from here, and the offline copy of the app still opens.
+  if (url.origin === location.origin && url.pathname.indexOf('/a/') === 0) {
+    e.respondWith(caches.open(VERSION).then(function (c) {
+      return c.match(req).then(function (hit) {
+        return hit || fetch(req).then(function (res) {
+          if (res.ok) {
+            // a new release's file replaces the older file of the same part (r1.*.js, r2.*.css ...): the cache does not grow
+            var part = url.pathname.replace(/\.[0-9a-f]+\.(js|css)$/, '.*.$1');
+            c.put(req, res.clone()).then(function () { return c.keys(); }).then(function (ks) {
+              ks.forEach(function (k) { var p = new URL(k.url).pathname; if (p !== url.pathname && p.replace(/\.[0-9a-f]+\.(js|css)$/, '.*.$1') === part) c.delete(k); });
+            }).catch(function () {});
+          }
+          return res;
+        });
+      });
+    }));
+    return;
+  }
+
   var isShell = (url.origin === location.origin && SHELL.indexOf(url.pathname) !== -1) ||
                 SHELL.indexOf(req.url) !== -1;
   if (isShell) {

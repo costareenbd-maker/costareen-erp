@@ -53,7 +53,7 @@ web.on(/^https:\/\/desk-test\.trycloudflare\.com\//, (url, opts) => {
   if (/\/cards\/\d+$/.test(url)) return { body: { draft: 5, pictures: [{ name: 'slide-01.png', src: 'data:image/png;base64,AAAA' }], hits: [], job: { state: 'done' } } };
   if (url.endsWith('/drafts') || url.endsWith('/drafts/make') || url.endsWith('/drafts/decide')) return { body: { waiting: [{ id: 5, platform: 'linkedin', lang: 'en', body: 'Draft', legal_flags: [] }], ideas: [{ id: 3, title_working: 'How to tell a genuine product' }], jobs: {}, networks: [], queued: url.endsWith('/decide') ? ['q1'] : undefined } };
   if (url.endsWith('/lint')) { const t = (opts.body && JSON.parse(opts.body).text) || ''; return { body: { hits: /treats acne/i.test(t) ? [{ rule_id: 3, severity: 'block', reason: 'Health claim', match: 'treats' }] : (/#a #b #c #d/.test(t) ? [{ rule_id: 15, severity: 'warn', reason: 'More than 3 hashtags', match: '#a' }] : []) } }; }
-  if (url.endsWith('/settings') || url.endsWith('/settings/weights') || url.endsWith('/settings/cadence')) return { body: { topics: [{ key: 'beauty_wholesale', label_en: 'Wholesale' }, { key: 'printing_3d', label_en: '3D' }], weights: { linkedin: { beauty_wholesale: 100 } }, cadence: [], settings: { cadence_level: 'start' }, connectors: [] } };
+  if (url.endsWith('/settings') || url.endsWith('/settings/weights') || url.endsWith('/settings/cadence')) return { body: { topics: [{ key: 'beauty_wholesale', label_en: 'Wholesale' }, { key: 'printing_3d', label_en: '3D' }], weights: { linkedin: { beauty_wholesale: 100 } }, cadence: [], settings: { cadence_level: 'start', public_name: 'Me', viral_ledger: [1, 2, 3], viral_prev_7: 'x', pc_media_manifest: { sha1: {} }, media_mac_deleted: ['a'] }, connectors: [] } };
   if (url.endsWith('/decide')) return { body: { ok: true } };
   if (url.endsWith('/shorts')) return { body: { jobs: { '18181596-5276-4153-9412-2f441efac82b': { state: 'making' } } } };
   if (/\/videos(\?q=.*)?$/.test(url)) return { body: { videos: [{ id: 'v1', name: 'clip01.mp4', duration: 2800, thumb: 'data:image/webp;base64,AAAA' }], q: decodeURIComponent((url.split('q=')[1] || '')) } };
@@ -115,6 +115,9 @@ r = await owner('erpBrandDeskLint', [{ text: '' }]);
 check('an empty text has nothing to check', r.ok && r.result.hits.length === 0, r);
 r = await owner('erpBrandDeskSettings', []);
 check('the rules come from the brand database', r.ok && r.result.weights.linkedin.beauty_wholesale === 100, r);
+// perf-1: the Mac's own working ledgers stay on the Mac; what the screens read still comes
+check('the Mac-only ledgers are not sent to the page', r.ok && r.result.settings.cadence_level === 'start' && r.result.settings.public_name === 'Me' &&
+  !('viral_ledger' in r.result.settings) && !('viral_prev_7' in r.result.settings) && !('pc_media_manifest' in r.result.settings) && !('media_mac_deleted' in r.result.settings), r);
 r = await owner('erpBrandDeskWeights', [{ platform: 'facebook', weights: { beauty_wholesale: 70, printing_3d: 20 } }]);
 check('a mix that does not add up to 100 is refused', !r.ok && /মিলে ৯০ হলো/.test(r.error), r);
 r = await owner('erpBrandDeskWeights', [{ platform: 'facebook', weights: { beauty_wholesale: 75.5, printing_3d: 24.5 } }]);
