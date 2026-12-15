@@ -69624,7 +69624,7 @@ html[data-theme="dark"] .shp :focus-visible{outline-color:#E4FF5A}
     var d = f.contentWindow.document;
     d.open(); d.write('<!doctype html><html><head><meta charset="utf-8"><title>' + esc(title) + '</title><style>@page{size:auto;margin:10mm}body{font-family:"Noto Sans Bengali","Nirmala UI",system-ui,sans-serif;margin:0}'
       + '.t{width:90mm;border:1.5px dashed #999;border-radius:6mm;padding:6mm;display:flex;gap:5mm;align-items:center;margin:0 0 6mm;break-inside:avoid}.t svg{width:34mm;height:34mm;flex:none}'
-      + '.ts{box-sizing:border-box;border:.3mm dashed #888;padding:2mm;display:flex;gap:2mm;align-items:center;overflow:hidden;margin:0 0 8mm;break-inside:avoid}.tx{min-width:0;flex:1}.c2{font-weight:700;font-family:ui-monospace,Consolas,monospace;white-space:nowrap}.n2{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:.6mm}'
+      + '.ts{box-sizing:border-box;outline:.2mm dashed #888;padding:.2mm;display:flex;gap:1.2mm;align-items:center;overflow:hidden;margin:0 0 8mm;break-inside:avoid}.tx{min-width:0;flex:1}.c2{font-weight:700;font-family:ui-monospace,Consolas,monospace;white-space:nowrap}.n2{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:.6mm}'
       + '.tb{box-sizing:border-box;width:128mm;border:.4mm dashed #888;border-radius:4mm;padding:10mm;text-align:center;break-inside:avoid}.c3{font:700 17mm ui-monospace,Consolas,monospace;margin-top:4mm}.n3{font-size:7mm;font-weight:700;margin-top:2mm}.s3{font-size:4.5mm;color:#555;margin-top:3mm}'
       + '.c{font:700 8.5mm ui-monospace,Consolas,monospace;letter-spacing:.3mm}.n{font-size:4.6mm;font-weight:700;margin-top:1.5mm}.b{display:inline-block;margin-top:2mm;border:1px solid #111;border-radius:2mm;padding:.5mm 2mm;font-weight:700;font-size:4mm}.s{font-size:3.2mm;color:#555;margin-top:2mm}</style></head><body>'
       + body + '</body></html>'); d.close();
@@ -69633,13 +69633,13 @@ html[data-theme="dark"] .shp :focus-visible{outline-color:#E4FF5A}
   function tagHtml(code, line1, badge, small) { var p = qrPath(qrUrl(code)); return '<div class="t">' + (p ? '<svg viewBox="-2 -2 ' + (p.n + 4) + ' ' + (p.n + 4) + '" shape-rendering="crispEdges"><rect x="-2" y="-2" width="' + (p.n + 4) + '" height="' + (p.n + 4) + '" fill="#fff"/><path d="' + p.d + '" fill="#000"/></svg>' : '') + '<div><div class="c">' + esc(code) + '</div><div class="n">' + esc(line1) + '</div>' + (badge ? '<span class="b">' + esc(badge) + '</span>' : '') + (small ? '<div class="s">' + esc(small) + '</div>' : '') + '</div></div>'; }
   // bag-tag-sizes (owner 15 Dec 2026): a small tag for the slot on the back of the bag (size in mm, remembered on this
   // device), a big sheet that goes inside the bag, or both on one page. Same code + QR on every size.
-  function tagSize() { try { var t = JSON.parse(localStorage.getItem('sp_tagsize') || 'null'); if (t && t.w >= 25 && t.w <= 120 && t.h >= 15 && t.h <= 90) return t; } catch (e) {} return { w: 54, h: 34 }; }
+  function tagSize() { try { var t = JSON.parse(localStorage.getItem('sp_tagsize') || 'null'); if (t && t.w >= 25 && t.w <= 120 && t.h >= 15 && t.h <= 90) return t; } catch (e) {} return { w: 40, h: 18 }; }
   function tagSizeRead() { var w = +((el('sp_tw') || {}).value || 0), h = +((el('sp_th') || {}).value || 0), d = tagSize();
     if (!(w >= 25 && w <= 120 && h >= 15 && h <= 90)) { toast('ছোট ট্যাগের মাপ ২৫-১২০ মিমি চওড়া আর ১৫-৯০ মিমি উঁচু হতে পারে। আগের মাপ রাখা হলো।', true); return d; }
     var t = { w: Math.round(w), h: Math.round(h) }; try { localStorage.setItem('sp_tagsize', JSON.stringify(t)); } catch (e) {} return t; }
   function tagQrSvg(code, mm) { var p = qrPath(qrUrl(code)); return p ? '<svg style="width:' + mm + 'mm;height:' + mm + 'mm;flex:none" viewBox="-2 -2 ' + (p.n + 4) + ' ' + (p.n + 4) + '" shape-rendering="crispEdges"><rect x="-2" y="-2" width="' + (p.n + 4) + '" height="' + (p.n + 4) + '" fill="#fff"/><path d="' + p.d + '" fill="#000"/></svg>' : ''; }
-  function tagQrMm(t) { return Math.floor(Math.min(t.h - 4, t.w * 0.5) * 10) / 10; }
-  function smallTagHtml(b, t) { var q = tagQrMm(t), tw = t.w - q - 7, f = Math.max(2.2, Math.min(t.h * 0.2, tw / (b.code.length * 0.62))), f2 = Math.max(1.8, f * 0.55);
+  function tagQrMm(t) { return Math.floor(Math.min(t.h - 0.4, t.w * 0.5) * 10) / 10; }   // 0.2 mm clear edge all round (owner 15 Dec)
+  function smallTagHtml(b, t) { var q = tagQrMm(t), tw = t.w - q - 2, f = Math.max(2.2, Math.min(t.h * 0.2, tw / (b.code.length * 0.62))), f2 = Math.max(1.8, f * 0.55);
     return '<div class="ts" style="width:' + t.w + 'mm;height:' + t.h + 'mm">' + tagQrSvg(b.code, q) + '<div class="tx"><div class="c2" style="font-size:' + f.toFixed(1) + 'mm">' + esc(b.code) + '</div><div class="n2" style="font-size:' + f2.toFixed(1) + 'mm">' + esc(b.nickname) + '</div><div class="n2" style="font-size:' + f2.toFixed(1) + 'mm">ব্যাগ ' + bn(b.bodyNo) + '</div></div></div>'; }
   function bigTagHtml(b) { return '<div class="tb">' + tagQrSvg(b.code, 92) + '<div class="c3">' + esc(b.code) + '</div><div class="n3">' + esc(b.nickname) + ' · ব্যাগ ' + bn(b.bodyNo) + '</div><div class="s3">স্ক্যান করুন বা কোড লিখুন</div></div>'; }
   function tagPanel(b) { var t = tagSize();
@@ -69648,11 +69648,11 @@ html[data-theme="dark"] .shp :focus-visible{outline-color:#E4FF5A}
       + '<button type="button" class="sp-sec" data-shp="printbag" data-v="big">বড় · ব্যাগের ভিতরে</button>'
       + '<button type="button" class="sp-sec" data-shp="printbag" data-v="both">দুটোই এক পাতায়</button></div>'
       + '<div class="sp-tagps"><label for="sp_tw">ছোট ট্যাগের মাপ</label><input id="sp_tw" type="number" inputmode="numeric" min="25" max="120" value="' + t.w + '" aria-label="চওড়া, মিমি"><span>×</span><input id="sp_th" type="number" inputmode="numeric" min="15" max="90" value="' + t.h + '" aria-label="উঁচু, মিমি"><span>মিমি</span></div>'
-      + '<p class="sp-muted">স্লটের ভেতরের মাপ স্কেল দিয়ে মেপে লিখুন। QR অন্তত ২০ মিমি হলে ফোনে সহজে স্ক্যান হয়।</p></section>'; }
+      + '<p class="sp-muted">স্লটের ভেতরের মাপ স্কেল দিয়ে মেপে লিখুন। কাগজের পুরো মাপ লিখুন; চারপাশে ০.২ মিমি ফাঁকা থাকে। QR ১৫ মিমির ছোট হলে স্ক্যান কঠিন।</p></section>'; }
   function printBag(b, size) { if (!window.qrcode) { qrLib(function () { printBag(b, size); }); return; }
     if (size === 'card') return printSheet(b.code, tagHtml(b.code, b.nickname, 'ব্যাগ ' + bn(b.bodyNo), 'স্ক্যান করুন বা কোড লিখুন'));
     var t = tagSizeRead(), body = '';
-    if (size !== 'big') { body += smallTagHtml(b, t); if (tagQrMm(t) < 20) toast('QR ' + bn(tagQrMm(t)) + ' মিমি হবে। এত ছোট QR ফোন খুব কাছে ধরে স্ক্যান করতে হবে।', true); }
+    if (size !== 'big') { body += smallTagHtml(b, t); if (tagQrMm(t) < 15) toast('QR ' + bn(tagQrMm(t)) + ' মিমি হবে। এত ছোট QR ফোন খুব কাছে ধরে স্ক্যান করতে হবে।', true); }
     if (size !== 'small') body += bigTagHtml(b);
     printSheet(b.code, body); }
   function printPerson(p) { if (!window.qrcode) { qrLib(function () { printPerson(p); }); return; } printSheet(p.code, tagHtml(p.code, p.name, 'ট্রাভেল পার্টনারের আইডি', 'এই কার্ড স্ক্যান করলে আপনার চালান খুলবে')); }
