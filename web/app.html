@@ -69305,6 +69305,11 @@ html[data-theme="dark"] .shp .b-bad{color:#F87171}
 .shp .sp-card{margin:14px 0 0;background:var(--sp-card);box-shadow:0 1px 2px rgba(23,24,28,.05);border-radius:18px;overflow:hidden}
 .shp .sp-card>h4{font-size:15px;font-weight:700;padding:14px 16px 6px;display:flex;align-items:center;gap:8px;margin:0}
 .shp .sp-card>h4 svg{width:18px;height:18px;flex:none;color:var(--sp-ink3)}
+.shp .sp-tagpb{display:flex;gap:8px;flex-wrap:wrap;padding:6px 16px 0}
+.shp .sp-tagps{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:12px 16px 4px;font-size:15px}
+.shp .sp-tagps label{font-weight:600;margin-right:4px}
+.shp .sp-tagps input{width:76px;height:44px;border-radius:12px;border:1px solid var(--fd-border-strong,#D7D9DF);background:var(--sp-card);color:var(--sp-ink);padding:0 10px;font-size:16px;box-sizing:border-box;font-variant-numeric:tabular-nums}
+.shp .sp-tagp .sp-muted{padding:4px 16px 14px}
 .shp .sp-card>h4 .r{margin-left:auto;font-size:14px;font-weight:600;color:var(--fd-accent,#5748E6);border:0;background:none;padding:0 6px;min-height:40px}
 .shp .sp-li{display:flex;align-items:center;gap:10px;padding:11px 16px;border-top:1px solid var(--sp-line);min-height:52px;width:100%;text-align:left;background:none;border-left:0;border-right:0;border-bottom:0}
 .shp .sp-card>h4+.sp-li{border-top:0}
@@ -69619,12 +69624,37 @@ html[data-theme="dark"] .shp :focus-visible{outline-color:#E4FF5A}
     var d = f.contentWindow.document;
     d.open(); d.write('<!doctype html><html><head><meta charset="utf-8"><title>' + esc(title) + '</title><style>@page{size:auto;margin:10mm}body{font-family:"Noto Sans Bengali","Nirmala UI",system-ui,sans-serif;margin:0}'
       + '.t{width:90mm;border:1.5px dashed #999;border-radius:6mm;padding:6mm;display:flex;gap:5mm;align-items:center;margin:0 0 6mm;break-inside:avoid}.t svg{width:34mm;height:34mm;flex:none}'
+      + '.ts{box-sizing:border-box;border:.3mm dashed #888;padding:2mm;display:flex;gap:2mm;align-items:center;overflow:hidden;margin:0 0 8mm;break-inside:avoid}.tx{min-width:0;flex:1}.c2{font-weight:700;font-family:ui-monospace,Consolas,monospace;white-space:nowrap}.n2{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:.6mm}'
+      + '.tb{box-sizing:border-box;width:128mm;border:.4mm dashed #888;border-radius:4mm;padding:10mm;text-align:center;break-inside:avoid}.c3{font:700 17mm ui-monospace,Consolas,monospace;margin-top:4mm}.n3{font-size:7mm;font-weight:700;margin-top:2mm}.s3{font-size:4.5mm;color:#555;margin-top:3mm}'
       + '.c{font:700 8.5mm ui-monospace,Consolas,monospace;letter-spacing:.3mm}.n{font-size:4.6mm;font-weight:700;margin-top:1.5mm}.b{display:inline-block;margin-top:2mm;border:1px solid #111;border-radius:2mm;padding:.5mm 2mm;font-weight:700;font-size:4mm}.s{font-size:3.2mm;color:#555;margin-top:2mm}</style></head><body>'
       + body + '</body></html>'); d.close();
     setTimeout(function () { try { f.contentWindow.focus(); f.contentWindow.print(); } catch (e) { toast('প্রিন্ট খোলা গেল না', true); } }, 350);
   }
   function tagHtml(code, line1, badge, small) { var p = qrPath(qrUrl(code)); return '<div class="t">' + (p ? '<svg viewBox="-2 -2 ' + (p.n + 4) + ' ' + (p.n + 4) + '" shape-rendering="crispEdges"><rect x="-2" y="-2" width="' + (p.n + 4) + '" height="' + (p.n + 4) + '" fill="#fff"/><path d="' + p.d + '" fill="#000"/></svg>' : '') + '<div><div class="c">' + esc(code) + '</div><div class="n">' + esc(line1) + '</div>' + (badge ? '<span class="b">' + esc(badge) + '</span>' : '') + (small ? '<div class="s">' + esc(small) + '</div>' : '') + '</div></div>'; }
-  function printBag(b) { if (!window.qrcode) { qrLib(function () { printBag(b); }); return; } printSheet(b.code, tagHtml(b.code, b.nickname, 'ব্যাগ ' + bn(b.bodyNo), 'স্ক্যান করুন বা কোড লিখুন')); }
+  // bag-tag-sizes (owner 15 Dec 2026): a small tag for the slot on the back of the bag (size in mm, remembered on this
+  // device), a big sheet that goes inside the bag, or both on one page. Same code + QR on every size.
+  function tagSize() { try { var t = JSON.parse(localStorage.getItem('sp_tagsize') || 'null'); if (t && t.w >= 25 && t.w <= 120 && t.h >= 15 && t.h <= 90) return t; } catch (e) {} return { w: 54, h: 34 }; }
+  function tagSizeRead() { var w = +((el('sp_tw') || {}).value || 0), h = +((el('sp_th') || {}).value || 0), d = tagSize();
+    if (!(w >= 25 && w <= 120 && h >= 15 && h <= 90)) { toast('ছোট ট্যাগের মাপ ২৫-১২০ মিমি চওড়া আর ১৫-৯০ মিমি উঁচু হতে পারে। আগের মাপ রাখা হলো।', true); return d; }
+    var t = { w: Math.round(w), h: Math.round(h) }; try { localStorage.setItem('sp_tagsize', JSON.stringify(t)); } catch (e) {} return t; }
+  function tagQrSvg(code, mm) { var p = qrPath(qrUrl(code)); return p ? '<svg style="width:' + mm + 'mm;height:' + mm + 'mm;flex:none" viewBox="-2 -2 ' + (p.n + 4) + ' ' + (p.n + 4) + '" shape-rendering="crispEdges"><rect x="-2" y="-2" width="' + (p.n + 4) + '" height="' + (p.n + 4) + '" fill="#fff"/><path d="' + p.d + '" fill="#000"/></svg>' : ''; }
+  function tagQrMm(t) { return Math.floor(Math.min(t.h - 4, t.w * 0.5) * 10) / 10; }
+  function smallTagHtml(b, t) { var q = tagQrMm(t), tw = t.w - q - 7, f = Math.max(2.2, Math.min(t.h * 0.2, tw / (b.code.length * 0.62))), f2 = Math.max(1.8, f * 0.55);
+    return '<div class="ts" style="width:' + t.w + 'mm;height:' + t.h + 'mm">' + tagQrSvg(b.code, q) + '<div class="tx"><div class="c2" style="font-size:' + f.toFixed(1) + 'mm">' + esc(b.code) + '</div><div class="n2" style="font-size:' + f2.toFixed(1) + 'mm">' + esc(b.nickname) + '</div><div class="n2" style="font-size:' + f2.toFixed(1) + 'mm">ব্যাগ ' + bn(b.bodyNo) + '</div></div></div>'; }
+  function bigTagHtml(b) { return '<div class="tb">' + tagQrSvg(b.code, 92) + '<div class="c3">' + esc(b.code) + '</div><div class="n3">' + esc(b.nickname) + ' · ব্যাগ ' + bn(b.bodyNo) + '</div><div class="s3">স্ক্যান করুন বা কোড লিখুন</div></div>'; }
+  function tagPanel(b) { var t = tagSize();
+    return '<section class="sp-card sp-tagp"><h4>' + I.print + 'ট্যাগ প্রিন্ট</h4><div class="sp-tagpb">'
+      + '<button type="button" class="sp-sec" data-shp="printbag" data-v="small">ছোট · ব্যাগের পেছনের স্লট</button>'
+      + '<button type="button" class="sp-sec" data-shp="printbag" data-v="big">বড় · ব্যাগের ভিতরে</button>'
+      + '<button type="button" class="sp-sec" data-shp="printbag" data-v="both">দুটোই এক পাতায়</button></div>'
+      + '<div class="sp-tagps"><label for="sp_tw">ছোট ট্যাগের মাপ</label><input id="sp_tw" type="number" inputmode="numeric" min="25" max="120" value="' + t.w + '" aria-label="চওড়া, মিমি"><span>×</span><input id="sp_th" type="number" inputmode="numeric" min="15" max="90" value="' + t.h + '" aria-label="উঁচু, মিমি"><span>মিমি</span></div>'
+      + '<p class="sp-muted">স্লটের ভেতরের মাপ স্কেল দিয়ে মেপে লিখুন। QR অন্তত ২০ মিমি হলে ফোনে সহজে স্ক্যান হয়।</p></section>'; }
+  function printBag(b, size) { if (!window.qrcode) { qrLib(function () { printBag(b, size); }); return; }
+    if (size === 'card') return printSheet(b.code, tagHtml(b.code, b.nickname, 'ব্যাগ ' + bn(b.bodyNo), 'স্ক্যান করুন বা কোড লিখুন'));
+    var t = tagSizeRead(), body = '';
+    if (size !== 'big') { body += smallTagHtml(b, t); if (tagQrMm(t) < 20) toast('QR ' + bn(tagQrMm(t)) + ' মিমি হবে। এত ছোট QR ফোন খুব কাছে ধরে স্ক্যান করতে হবে।', true); }
+    if (size !== 'small') body += bigTagHtml(b);
+    printSheet(b.code, body); }
   function printPerson(p) { if (!window.qrcode) { qrLib(function () { printPerson(p); }); return; } printSheet(p.code, tagHtml(p.code, p.name, 'ট্রাভেল পার্টনারের আইডি', 'এই কার্ড স্ক্যান করলে আপনার চালান খুলবে')); }
   function savePersonPng(p) {
     if (!window.qrcode) { qrLib(function () { savePersonPng(p); }); return; }
@@ -69998,7 +70028,7 @@ html[data-theme="dark"] .shp :focus-visible{outline-color:#E4FF5A}
   function bagView(b) {
     var h = backBtn('bags', 'সব লাগেজ') + '<div class="sp-tag"><div class="hole"></div><div class="head"><div style="flex:1;min-width:0"><div class="big code">' + esc(b.code) + '</div><span class="sp-kwb">' + esc(b.nickname) + '</span><span class="sp-type">' + I.bag + 'ব্যাগ ' + bn(b.bodyNo) + (b.retired ? ' · বাতিল' : '') + '</span>'
       + '<p class="sp-muted" style="margin-top:12px">এই কোড আর QR কখনো বদলাবে না। ব্যাগ বদলালে শুধু ব্যাগ নম্বর বাড়বে।</p></div>' + qr(b.code) + '</div></div>';
-    h += '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button type="button" class="sp-sec" data-shp="printbag">' + I.print + 'ট্যাগ প্রিন্ট</button>' + (canMoney() && !b.retired ? '<button type="button" class="sp-sec" data-shp="go" data-v="b.' + esc(b.code) + '.replace">' + I.swap + 'ব্যাগ বদলান</button>' : '') + '<button type="button" class="sp-sec" data-shp="bagrename">নাম বদলান</button></div>';
+    h += tagPanel(b) + '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">' + (canMoney() && !b.retired ? '<button type="button" class="sp-sec" data-shp="go" data-v="b.' + esc(b.code) + '.replace">' + I.swap + 'ব্যাগ বদলান</button>' : '') + '<button type="button" class="sp-sec" data-shp="bagrename">নাম বদলান</button></div>';
     h += '<section class="sp-card"><h4>' + I.cam + 'ছবি · ব্যাগ ' + bn(b.bodyNo) + '</h4>' + (b.photos.length < 2 ? '<div class="sp-banner b-warn" style="margin:0 16px 10px">' + I.warn + '<div>এই ব্যাগের অন্তত ২টা ছবি দিন, যাতে এয়ারপোর্টে চেনা যায়।</div></div>' : '')
       + '<div class="sp-phs">' + b.photos.map(function (x, i) { return '<div class="sp-ph"><button type="button" class="sp-ph" style="width:100%;height:100%" data-shp="phview" data-v="' + i + '" aria-label="ছবি ' + bn(i + 1) + ' বড় করে দেখুন"><img alt="" src="' + esc(x.thumb || x.photo) + '"></button><button type="button" class="x" data-shp="phrm" data-v="' + x.id + '" aria-label="ছবি ' + bn(i + 1) + ' বাদ দিন">' + I.x + '</button></div>'; }).join('')
       + (b.photos.length < (b.photoMax || 6) ? '<label class="sp-ph">' + I.cam + '<span>' + (b.photos.length < 2 ? 'ছবি ' + bn(b.photos.length + 1) + ' · ' + PHN[b.photos.length] : 'আরও ছবি') + '</span><input type="file" accept="image/*" capture="environment" data-ph="bag" multiple></label>' : '') + '</div>'
@@ -70192,7 +70222,7 @@ html[data-theme="dark"] .shp :focus-visible{outline-color:#E4FF5A}
     if (k === 'filter') { SH.filter = v; return paint(); }
     if (k === 'scan') return scanThen(function (x) { openFound(x); });
     if (k === 'ntype') { SH.newType = v; return paint(); }
-    if (k === 'printbag') return printBag(SH.bag);
+    if (k === 'printbag') return printBag(SH.bag, v || 'card');
     if (k === 'printperson') return printPerson(SH.person);
     if (k === 'pngperson') return savePersonPng(SH.person);
     if (k === 'bagrename') { var nn = prompt('নতুন ডাকনাম', SH.bag.nickname); if (!nn) return; return call('erpShipBagSave', { id: SH.bag.id, nickname: nn }, function (r) { SH.bag = r; SH.bags = null; }); }

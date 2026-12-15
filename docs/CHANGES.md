@@ -5863,3 +5863,7 @@ Tests: bxrfq_test 30/30; apps_test count 24 -> 25; website tests 220/220.
 **LIVE 11 Dec 2026 (#105, owner "Yes, go live"):** benndar.com key set (7679b92 passes RFQ_ERP_TOKEN), same key in the live
 Benndar Express business, function file-by-file + page from the #103 live source. Live check: 1 RFQ read from the website.
 Dev keeps no key (real buyers). Release notes: G:\MACMINI-AI-HANDOFF.md #105.
+
+2026-12-15 — bag-tag-sizes (dev; owner asked for tag sizes)
+- A bag's page now has a "ট্যাগ প্রিন্ট" card with three buttons: small tag for the ID slot on the back of the bag, big sheet for inside the bag, or both on one page. The small tag's size is typed in mm (default 54 × 34, kept on that device, 25-120 × 15-90); QR, code, nickname and bag number scale to fit, and a warning shows when the QR would be under 20 mm. Same code + QR as before; nothing in the database changed.
+- Not done: QR still points at the ERP address (erp.costareen.com/#/ship/BG-…); the owner has not chosen a Benndar short link yet. Not clicked through in the running app (test scratch env missing); print layout checked in a headless browser. Not live.
