@@ -5908,3 +5908,4 @@ Dev keeps no key (real buyers). Release notes: G:\MACMINI-AI-HANDOFF.md #105.
 - Live release needs: the live page kit must run deploy/split.mjs after minify and upload /a/; the live _headers needs
   the /a/ + /fonts rules and the cloudflareinsights CSP entries; function file branddesk.js; migration 200 on the live
   database (postgres + tenant DBs). Owner's yes first.
+**LIVE 16 Dec 2026 (#107, owner "সব live করো"):** migration 200 (postgres: new cron index; erp_errors index was already there), branddesk.js file-by-file, page = #106 live source + perf-1 head + split (72.6 KB + 4 /a/ files), _headers/robots/sw, plus the two Inter woff2 files the live site never had. Lighthouse mobile live 55 -> 66-91, first paint 10 s -> 2 s. Release notes: G:\MACMINI-AI-HANDOFF.md #107.
