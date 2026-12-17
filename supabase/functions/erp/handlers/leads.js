@@ -48,7 +48,7 @@ export const SOURCES = [
   { key: 'engine', name: 'Found by the Engine', kind: 'both', how: 'find', note: 'The Engine researched the best sources itself and explains why each one is a good lead' },
   { key: 'google', name: 'Google (AI search)', kind: 'both', how: 'find', note: 'Businesses found on Google by the AI; needs the AI key' },
   { key: 'maps', name: 'Map listings', kind: 'both', how: 'find', note: 'Shops, offices and factories on the map (OpenStreetMap), by area' },
-  { key: 'linkedin', name: 'LinkedIn', kind: 'both', how: 'paste', note: 'Paste a profile or company page, or import an export' },
+  { key: 'linkedin', name: 'LinkedIn', kind: 'both', how: 'paste', note: 'Paste a profile or company page, an InMail reply or someone who viewed your profile, or import an export' },
   { key: 'facebook', name: 'Facebook pages and groups', kind: 'both', how: 'paste', note: 'Paste a page, a group post or a profile' },
   { key: 'google_maps', name: 'Google Maps listing', kind: 'both', how: 'paste', note: 'Paste a listing’s details' },
   { key: 'b2b', name: 'Alibaba / 1688 / Made-in-China', kind: 'supplier', how: 'paste', note: 'Paste a supplier’s page' },
