@@ -32,6 +32,17 @@ import { getConfig, setConfig } from '../lib/ext.js';
 
 const str = (v) => String(v == null ? '' : v).trim();
 const STAGES = ['', 'New', 'Contacted', 'Interested', 'Quoted', 'Won', 'Lost'];
+// li-premium-1 (owner 18 Dec 2026, LinkedIn Premium Business): what he did on LinkedIn with a lead, by hand in his own
+// browser; the ERP only records it. `to` = the stage a lead moves up to (never down).
+export const LI_TOUCH = {
+  connect: { name: 'Connection request sent', to: 2 },
+  inmail: { name: 'InMail sent', to: 2 },
+  message: { name: 'Message sent', to: 2 },
+  inmail_reply: { name: 'InMail replied', to: 3 },
+  viewed: { name: 'Viewed my profile', to: 0 },
+};
+// best fit first: hiring, then growth, then size (facts typed from a Premium company page); leads without facts last
+const fitScore = (l) => (l.co_hiring ? 1000 : 0) + Math.max(-50, Math.min(200, num(l.co_growth) || 0)) + Math.min(200, Math.log10(Math.max(1, num(l.co_size) || 0)) * 50);
 
 // every place a lead can come from - the screen lists them all, with how each one arrives
 export const SOURCES = [
@@ -138,6 +149,9 @@ function view(l, today, ev) {
     why: str(l.intent), heat: l.priority === 'high' ? 'hot' : l.priority === 'low' ? 'cold' : l.priority === 'normal' ? 'warm' : '',
     source: src, sourceName: SRC[src] ? SRC[src].name : src, conv: l.conversation_id, assigned: str(l.assigned_name), followUp: f, due: !!(f && f <= today && l.stage < 5),
     ad: l.ad ? { id: str(l.ad.id), title: str(l.ad.title), clid: !!str(l.ad.clid) } : null,
+    co: { size: l.co_size === null || l.co_size === undefined ? null : num(l.co_size), growth: l.co_growth === null || l.co_growth === undefined ? null : num(l.co_growth),
+          hiring: l.co_hiring === null || l.co_hiring === undefined ? null : !!l.co_hiring },
+    li: l.li_last ? { last: str(l.li_last), name: (LI_TOUCH[l.li_last] || {}).name || str(l.li_last), at: formatDate(new Date(l.li_last_at), 'd MMM') } : null,
     note: str(l.note), tags: l.tags || [], customerId: l.customer_id, supplierId: l.supplier_id, addedBy: str(l.added_by),
     added: formatDate(new Date(l.created_at), 'd MMM yyyy'), updated: formatDate(new Date(l.updated_at), 'd MMM'),
     history: (ev || []).map((e) => ({ what: e.what, by: str(e.by_name), at: formatDate(new Date(e.at), 'd MMM h:mm a') })) };
@@ -154,10 +168,12 @@ export async function erpLeads(ctx, payload) {
                             and (${all} or assigned_to is null or assigned_to = ${ctx.s.userId})
                             order by (follow_up_on is not null and follow_up_on <= ${today} and stage < 5) desc, updated_at desc limit 2000`;
   const q = str(p.q).toLowerCase();
+  const fit = p.sort === 'fit';
+  const ordered = fit ? rows.slice().sort((a, b) => fitScore(b) - fitScore(a)) : rows;
   const bySource = {}, byStage = [0, 0, 0, 0, 0, 0, 0];
   let due = 0;
   const out = [];
-  for (const l of rows) {
+  for (const l of ordered) {
     const src = sourceOf(l);
     bySource[src] = (bySource[src] || 0) + 1; byStage[l.stage]++;
     if (l.follow_up_on && formatDate(new Date(l.follow_up_on), 'yyyy-MM-dd') <= today && l.stage < 5) due++;
@@ -171,7 +187,14 @@ export async function erpLeads(ctx, payload) {
   let ai = false; try { ai = await (await import('../lib/ai.js')).anyAi(ctx); } catch (_) { ai = false; }
   let research = null;   // leads-2: the Engine's own lead research (asked or by itself)
   try { research = await ctx.tx.savepoint(() => researchState(ctx)); } catch (_) { research = null; }
-  return { kind, leads: out, research, total: rows.length, bySource, byStage: STAGES.slice(1).map((n, i) => ({ stage: i + 1, name: n, n: byStage[i + 1] })), due, counts,
+  // the owner's LinkedIn: InMail sent this month (his own account; LinkedIn gives no API, he types credits left in the shared ledger)
+  let linkedin = null;
+  if (ctx.s.role === 'owner') {
+    const m0 = formatDate(ctx.now, 'yyyy-MM') + '-01';
+    const n = (await ctx.tx`select count(*)::int as n from inbox_lead_events where business_id = ${ctx.biz} and what = 'LinkedIn: InMail sent' and at >= ${m0}::date`)[0].n;
+    linkedin = { inmailMonth: n, touches: Object.keys(LI_TOUCH).map((k) => ({ key: k, name: LI_TOUCH[k].name })) };
+  }
+  return { kind, leads: out, research, total: rows.length, sort: fit ? 'fit' : '', linkedin, bySource, byStage: STAGES.slice(1).map((n, i) => ({ stage: i + 1, name: n, n: byStage[i + 1] })), due, counts,
            sources: SOURCES.filter((s) => s.kind === 'both' || s.kind === kind), stages: STAGES.slice(1), ai, canFind: roleAtLeast(ctx.s.role, 'manager') };
 }
 
@@ -290,6 +313,25 @@ export async function erpLeadAct(ctx, payload) {
   if (p.stage !== undefined) {
     const s = Math.max(1, Math.min(6, num(p.stage)));
     if (s !== l.stage) { await ctx.tx`update inbox_leads set stage = ${s}, updated_at = now() where id = ${l.id}`; await ev('Stage: ' + STAGES[s]); }
+  }
+  if (p.li !== undefined || p.facts !== undefined) {
+    if (ctx.s.role !== 'owner') throw new Error('LinkedIn notes are for the owner: it is his own LinkedIn account.');
+  }
+  if (p.li !== undefined) {
+    const t = LI_TOUCH[str(p.li)];
+    if (!t) throw new Error('Pick what you did on LinkedIn.');
+    await ctx.tx`update inbox_leads set li_last = ${str(p.li)}, li_last_at = now(), updated_at = now() where id = ${l.id}`;
+    await ev('LinkedIn: ' + t.name);
+    if (t.to && l.stage < t.to && l.stage < 5) { await ctx.tx`update inbox_leads set stage = ${t.to} where id = ${l.id}`; await ev('Stage: ' + STAGES[t.to]); }
+  }
+  if (p.facts !== undefined) {
+    const f = p.facts || {};
+    const int = (v, lo, hi) => { const s = str(v).replace(/[, ]/g, ''); if (!s) return null; const n = Number(s); if (!Number.isFinite(n) || n < lo || n > hi) throw new Error('Check the company numbers.'); return n; };
+    const size = int(f.size, 0, 5000000), growth = int(f.growth, -100, 1000);
+    const hiring = f.hiring === true || f.hiring === 'yes' ? true : f.hiring === false || f.hiring === 'no' ? false : null;
+    await ctx.tx`update inbox_leads set co_size = ${size === null ? null : Math.round(size)}, co_growth = ${growth}, co_hiring = ${hiring}, updated_at = now() where id = ${l.id}`;
+    const bits = [size !== null ? Math.round(size) + ' staff' : '', growth !== null ? (growth > 0 ? '+' : '') + growth + '% a year' : '', hiring === null ? '' : hiring ? 'hiring' : 'not hiring'].filter(Boolean);
+    await ev('Company facts: ' + (bits.join(', ') || 'cleared'));
   }
   if (p.note !== undefined && str(p.note)) {
     await ctx.tx`update inbox_leads set note = ${(str(l.note) ? str(l.note) + '\n' : '') + formatDate(ctx.now, 'd MMM') + ': ' + str(p.note).slice(0, 1000)}, updated_at = now() where id = ${l.id}`;

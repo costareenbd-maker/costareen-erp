@@ -11,14 +11,14 @@ until a line is verified, treat it as "likely".
 | Place | Free-account assumption | Premium change | Status |
 |---|---|---|---|
 | Leads, source "LinkedIn" (`handlers/leads.js` SOURCES) | paste a profile/page or import an export | same intake (still no scraping, no API); the note now also names InMail replies and profile viewers as places a lead comes from | done 18 Dec |
-| Leads, lead record | stages New / Contacted / ... only; no LinkedIn touch kinds | log LinkedIn touches on the lead's timeline: connection sent, InMail sent, InMail replied, viewed my profile | stage li-premium-1 (below) |
-| Leads, ranking | no company facts | Premium company insights (headcount, growth, hiring) typed in by hand on the lead: `size`, `growth`, `hiring` | stage li-premium-1 (below) |
+| Leads, lead record | stages New / Contacted / ... only; no LinkedIn touch kinds | log LinkedIn touches on the lead's timeline: connection sent, InMail sent, InMail replied, viewed my profile | built 18 Dec (li-premium-1) |
+| Leads, ranking | no company facts | Premium company insights (headcount, growth, hiring) typed in by hand on the lead: `size`, `growth`, `hiring` | built 18 Dec (li-premium-1) |
 | Brand desk LinkedIn lane (brand-17; bridge in `G:\bendar-brand`) | connection note <= 200 chars; few personalised notes a month; DMs only to connections | note length 300 once verified; InMail as a fourth draft kind to non-connections, counted against the shared InMail ledger | Brand desk owns the bridge; told via the shared note |
 | Brand desk caps (connect 80/week, warm-up 5/8/8, invites stop under 30% acceptance) | community numbers for any account | **unchanged** until the real weekly invite limit is seen on his account | no change |
 | benndar.com RFQ desk (bx-rfq-1, release #105) | none: RFQs come from the website form | a LinkedIn buyer who later sends an RFQ is linked by e-mail to the lead (already de-duplicated by e-mail) | no change needed |
 | Sales agent / CRM tools | no LinkedIn step | none | no change needed |
 
-## Stage li-premium-1 (owner-only, dev first; needs the owner's yes to build)
+## Stage li-premium-1 (owner said yes 18 Dec; built, on dev; live after his yes)
 
 1. Lead timeline: `erpLeadAct({id, li: 'connect'|'inmail'|'inmail_reply'|'viewed'})` writes an event ("LinkedIn: InMail sent")
    and moves a New lead to Contacted on connect/InMail, Interested on an InMail reply. Owner-only ("Only me") like Leads.

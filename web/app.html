@@ -39076,7 +39076,7 @@ document.addEventListener('keydown', function (e) {
   var isMgr = function () { return ME && (pageTop() || ME.role === 'manager'); };
   function load() {
     if (LD.busy) return; LD.busy = true;
-    srv('erpLeads', [{ kind: LD.kind, source: LD.source, stage: LD.stage, q: LD.q, open: LD.open }], function (r) { LD.busy = false; LD.data = r; LD.err = ''; syncNav(); if (VIEW === 'leads') paint(); },
+    srv('erpLeads', [{ kind: LD.kind, source: LD.source, stage: LD.stage, q: LD.q, open: LD.open, sort: LD.sort || '' }], function (r) { LD.busy = false; LD.data = r; LD.err = ''; syncNav(); if (VIEW === 'leads') paint(); },
       function (e) { LD.busy = false; LD.err = (e && e.message) || String(e); if (VIEW === 'leads') paint(); });
   }
   window.ldLoad = load;
@@ -39167,13 +39167,14 @@ document.addEventListener('keydown', function (e) {
     var open = LD.open === l.id, st = (LD.data.stages || []);
     var h = '<tr class="ld-row' + (open ? ' ld-open' : '') + '"><td><a href="#" data-ldopen="' + l.id + '"><b>' + esc(l.company && l.name ? l.name + ' · ' + l.company : (l.company || l.name || 'No name')) + '</b></a>' +
       (l.want ? '<br><span class="ld-src" data-noi18n="1">' + esc(l.want.length > 140 ? l.want.slice(0, 140) + '…' : l.want) + '</span>' : '') +
-      (l.city || l.country ? '<br><span class="ld-src">' + esc([l.city, l.country].filter(Boolean).join(', ')) + '</span>' : '') + '</td>' +
+      (l.city || l.country ? '<br><span class="ld-src">' + esc([l.city, l.country].filter(Boolean).join(', ')) + '</span>' : '') + (window.ldLiLine ? window.ldLiLine(l) : '') + '</td>' +
       '<td class="ld-reach">' + reach(l) + '</td><td class="hide-sm"><span class="ld-src">' + esc(l.sourceName) + (l.ad ? ' <span class="ld-ad" title="' + esc('Came from an ad' + (l.ad.title ? ': ' + l.ad.title : '') + (l.ad.id ? ' (ad ' + l.ad.id + ')' : '')) + '">Ad</span>' : '') + '<br>' + esc(l.added) + '</span></td>' +
       '<td><select class="i" data-ldstage="' + l.id + '" style="min-width:120px">' + st.map(function (n, i) { return '<option value="' + (i + 1) + '"' + (l.stage === i + 1 ? ' selected' : '') + '>' + esc(n) + '</option>'; }).join('') + '</select></td>' +
       '<td><input class="i" type="date" data-ldfu="' + l.id + '" value="' + esc(l.followUp) + '" style="min-width:140px">' + (l.due ? '<br><span class="ld-due">due</span>' : '') + '</td></tr>';
     if (open) {
       h += '<tr class="ld-open"><td colspan="5"><div class="ld-hist">' + (l.history || []).map(function (e) { return '<div>' + esc(e.at) + ' · <span data-noi18n="1">' + esc(e.what) + '</span>' + (e.by ? ' · ' + esc(e.by) : '') + '</div>'; }).join('') + '</div>' +
         (l.note ? '<div class="sub" style="display:block;white-space:pre-wrap" data-noi18n="1">' + esc(l.note) + '</div>' : '') +
+        (window.ldLiBlock ? window.ldLiBlock(l, LD.data) : '') +
         '<div class="row" style="gap:8px;flex-wrap:wrap;align-items:flex-end;margin-top:6px"><div style="flex:1 1 260px"><label class="f" for="ld_note">Add a note</label><input class="i" id="ld_note" placeholder="Called, sent the price list…"></div>' +
         '<button class="btn small" type="button" data-ldnote="' + l.id + '">Add note</button><button class="btn small" type="button" data-ldedit="' + l.id + '">Change details</button>' +
         (isMgr() ? (l.kind === 'supplier' ? (l.supplierId ? '<span class="pill ok">is a supplier</span>' : '<button class="btn small primary" type="button" data-ldconv="supplier" data-id="' + l.id + '">Make a supplier</button>')
@@ -39193,7 +39194,7 @@ document.addEventListener('keydown', function (e) {
       '<div class="ld-acts"><button class="btn primary" type="button" data-ld="add">+ Add a lead</button><button class="btn" type="button" data-ld="paste">Paste a lead (LinkedIn, Facebook, Google, supplier page…)</button>' +
       (d.canFind ? '<button class="btn" type="button" data-ld="find">Find leads (map / Google)</button>' + (LD.kind === 'customer' ? '<button class="btn" type="button" data-ld="harvest">Bring in from comments, chats and pages</button>' : '') +
                    '<button class="btn" type="button" data-ld="import">Import a list (Excel / CSV)</button><input type="file" id="ld_file" accept=".xlsx,.csv" style="display:none">' : '') +
-      '<button class="btn" type="button" data-ld="forms">Public forms (reseller / supplier)</button></div>' +
+      '<button class="btn" type="button" data-ld="forms">Public forms (reseller / supplier)</button>' + (window.ldLiHead ? window.ldLiHead(LD) : '') + '</div>' +
       (LD.panel === 'add' ? formHtml() : LD.panel === 'paste' ? pasteHtml() : LD.panel === 'find' ? findHtml() : LD.panel === 'forms' ? formsHtml() : '') + '</section>';
     // filters
     h += '<section><div class="ld-chips"><button class="ld-chip" type="button" data-ldstg="0" aria-pressed="' + (!LD.stage) + '">All stages</button>' +
@@ -72615,6 +72616,55 @@ html[data-theme="dark"] .dkx-in,html[data-theme="dark"] .dkx-ta{background:#1213
         RQ.data = null; RQ.cur = null; toast(k === 'unkey' ? 'কী মুছে ফেলা হলো' : 'সেভ হলো');
         if (r.configured && k === 'conn') location.hash = '#/ship/rfq'; else rp();
       }, function (x) { b.disabled = false; toast(e(errOf(x)), true); });
+    }
+  });
+})();
+</script>
+<!-- li-premium-1 (owner 18 Dec 2026): LinkedIn Premium Business on a lead - what he did on LinkedIn (by hand, in his
+     own browser; the ERP only records it), company facts from a Premium company page, best fit first, InMail this month. Owner only. -->
+<style>
+.ld-li{margin-top:8px;padding:10px 12px;border:1px solid var(--line,#e3e3e3);border-radius:8px}
+.ld-li .row{gap:6px;flex-wrap:wrap;align-items:flex-end}
+.ld-li .ld-li-h{font-weight:600;margin-bottom:6px}
+.ld-li input.i{width:110px}
+.ld-fit{font-size:12px;color:var(--muted,#667)}
+</style>
+<script>
+(function () {
+  function own() { return !!(window.ME && ME.role === 'owner'); }
+  window.ldLiLine = function (l) {
+    var c = l.co || {}, b = [];
+    if (c.size !== null && c.size !== undefined) b.push(fmt(c.size) + ' staff');
+    if (c.growth !== null && c.growth !== undefined) b.push((c.growth > 0 ? '+' : '') + c.growth + '% a year');
+    if (c.hiring === true) b.push('hiring');
+    var li = l.li ? 'LinkedIn: ' + l.li.name + ' · ' + l.li.at : '';
+    return (b.length ? '<br><span class="ld-fit">' + esc(b.join(' · ')) + '</span>' : '') + (li ? '<br><span class="ld-fit">' + esc(li) + '</span>' : '');
+  };
+  window.ldLiHead = function (LD) {
+    var d = LD.data || {}, h = '<button class="btn" type="button" data-ldlisort="1" aria-pressed="' + (LD.sort === 'fit') + '">' + (LD.sort === 'fit' ? 'Newest first' : 'Best fit first') + '</button>';
+    if (d.linkedin) h += '<span class="pill" title="InMail you marked as sent on leads this month">InMail this month: ' + fmt(d.linkedin.inmailMonth) + '</span>';
+    return h;
+  };
+  window.ldLiBlock = function (l, d) {
+    if (!own() || !d || !d.linkedin) return '';
+    var c = l.co || {}, v = function (x) { return x === null || x === undefined ? '' : String(x); };
+    return '<div class="ld-li"><div class="ld-li-h">LinkedIn</div><div class="row">' +
+      d.linkedin.touches.map(function (t) { return '<button class="btn small" type="button" data-ldli="' + esc(t.key) + '" data-id="' + l.id + '">' + esc(t.name) + '</button>'; }).join('') + '</div>' +
+      '<div class="row" style="margin-top:8px"><div><label class="f" for="ld_cs">Staff</label><input class="i" id="ld_cs" inputmode="numeric" value="' + esc(v(c.size)) + '"></div>' +
+      '<div><label class="f" for="ld_cg">Growth % a year</label><input class="i" id="ld_cg" inputmode="decimal" value="' + esc(v(c.growth)) + '"></div>' +
+      '<div><label class="f" for="ld_ch">Hiring</label><select class="i" id="ld_ch"><option value=""' + (c.hiring === null || c.hiring === undefined ? ' selected' : '') + '>Not known</option><option value="yes"' + (c.hiring === true ? ' selected' : '') + '>Yes</option><option value="no"' + (c.hiring === false ? ' selected' : '') + '>No</option></select></div>' +
+      '<button class="btn small" type="button" data-ldfacts="' + l.id + '">Save company facts</button></div></div>';
+  };
+  function done(msg) { return function () { toast(msg); if (typeof window.ldLoad === 'function') window.ldLoad(); }; }
+  function bad(e) { toast(esc((e && e.message) || e), true, 9000); }
+  document.addEventListener('click', function (e) {
+    if (VIEW !== 'leads' && VIEW !== 'crm') return;
+    var t = e.target.closest && e.target.closest('[data-ldli],[data-ldfacts],[data-ldlisort]'); if (!t || !window.LD) return;
+    if (t.hasAttribute('data-ldlisort')) { LD.sort = LD.sort === 'fit' ? '' : 'fit'; if (typeof window.ldLoad === 'function') window.ldLoad(); return; }
+    if (t.hasAttribute('data-ldli')) { srv('erpLeadAct', [{ id: t.getAttribute('data-id'), li: t.getAttribute('data-ldli') }], done('Saved on the lead.'), bad); return; }
+    if (t.hasAttribute('data-ldfacts')) {
+      var g = function (id) { var n = document.getElementById(id); return n ? n.value : ''; };
+      srv('erpLeadAct', [{ id: t.getAttribute('data-ldfacts'), facts: { size: g('ld_cs'), growth: g('ld_cg'), hiring: g('ld_ch') } }], done('Company facts saved.'), bad);
     }
   });
 })();

@@ -5909,3 +5909,20 @@ Dev keeps no key (real buyers). Release notes: G:\MACMINI-AI-HANDOFF.md #105.
   the /a/ + /fonts rules and the cloudflareinsights CSP entries; function file branddesk.js; migration 200 on the live
   database (postgres + tenant DBs). Owner's yes first.
 **LIVE 16 Dec 2026 (#107, owner "সব live করো"):** migration 200 (postgres: new cron index; erp_errors index was already there), branddesk.js file-by-file, page = #106 live source + perf-1 head + split (72.6 KB + 4 /a/ files), _headers/robots/sw, plus the two Inter woff2 files the live site never had. Lighthouse mobile live 55 -> 66-91, first paint 10 s -> 2 s. Release notes: G:\MACMINI-AI-HANDOFF.md #107.
+
+## li-premium-1 (18 Dec 2026): LinkedIn Premium Business on a lead
+Owner moved his personal LinkedIn to Premium Business and asked that every plan use it (plan: docs/LINKEDIN-PREMIUM-PLAN.md).
+- Migration 201: inbox_leads.co_size / co_growth / co_hiring (company facts read on a Premium company page) and
+  li_last / li_last_at (latest LinkedIn touch); touches are lead events "LinkedIn: <touch>".
+- erpLeadAct({li}) records Connection request sent / InMail sent / Message sent / InMail replied / Viewed my profile;
+  connect, InMail and message move a New lead to Contacted, an InMail reply to Interested (never down).
+  erpLeadAct({facts: {size, growth, hiring}}) saves the facts ("1,200" reads as 1200; wrong numbers refused).
+  Both are owner-only (his own LinkedIn account); a manager is refused.
+- erpLeads({sort: 'fit'}) puts hiring, growing, bigger companies first; the owner gets `linkedin` = InMail sent this
+  month + the touch list. Page: a LinkedIn box on an opened lead (touch buttons + company facts), facts and the last
+  touch under the city, a "Best fit first" button and "InMail this month: N" on the Leads screen.
+- Tests: leads_test 50 passed.
+- NOT done: no link to LinkedIn itself (no API; he does everything by hand in his browser and taps here); InMail
+  credits left are still typed in G:/_ai/LINKEDIN-PREMIUM.md, not in the ERP; screen strings are English like the rest
+  of Leads; safety caps in the Brand desk bridge unchanged until the real limits are verified.
+

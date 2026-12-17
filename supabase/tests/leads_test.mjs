@@ -134,6 +134,41 @@ r = await mgr('erpLeadFormsSet', [{ newLink: true }]);
 p = await asB((ctx) => LDS.leadFormPage(ctx, tok));
 check('new links: the old one stops working', r.ok && !r.result.links.reseller.includes(tok) && p.status === 404, p);
 
+// ---- li-premium-1: LinkedIn Premium touches and company facts (owner only: it is his own LinkedIn account)
+const LI = (await owner('erpLeadUpsert', [{ kind: 'customer', source: 'linkedin', name: 'Imran Chowdhury', company: 'Delta Pharma Packaging', link: 'https://www.linkedin.com/in/imran-test' }])).result.id;
+const LI2 = (await owner('erpLeadUpsert', [{ kind: 'customer', source: 'linkedin', name: 'Small Shop', company: 'Tiny Packs', link: 'https://www.linkedin.com/in/tiny-test' }])).result.id;
+r = await mgr('erpLeadAct', [{ id: LI, li: 'inmail' }]);
+check('a manager cannot write LinkedIn touches (the owner\'s own account)', !r.ok && /owner/.test(r.error), r);
+r = await mgr('erpLeadAct', [{ id: LI, facts: { size: 50 } }]);
+check('...nor company facts', !r.ok, r);
+r = await owner('erpLeadAct', [{ id: LI, li: 'nonsense' }]);
+check('an unknown touch is refused', !r.ok, r);
+r = await owner('erpLeadAct', [{ id: LI, li: 'inmail' }]);
+let row = (await sql`select stage, li_last from inbox_leads where id = ${LI}`)[0];
+check('InMail sent: recorded, a New lead becomes Contacted', r.ok && row.stage === 2 && row.li_last === 'inmail', row);
+r = await owner('erpLeadAct', [{ id: LI, li: 'inmail_reply' }]);
+row = (await sql`select stage, li_last from inbox_leads where id = ${LI}`)[0];
+check('InMail replied: the lead becomes Interested', r.ok && row.stage === 3 && row.li_last === 'inmail_reply', row);
+await owner('erpLeadAct', [{ id: LI, li: 'connect' }]);
+row = (await sql`select stage from inbox_leads where id = ${LI}`)[0];
+check('a later connection request never moves a lead back', row.stage === 3, row);
+await owner('erpLeadAct', [{ id: LI2, li: 'viewed' }]);
+row = (await sql`select stage, li_last from inbox_leads where id = ${LI2}`)[0];
+check('viewed my profile: recorded, the stage stays New', row.stage === 1 && row.li_last === 'viewed', row);
+r = await owner('erpLeadAct', [{ id: LI, facts: { size: '1,200', growth: '12.5', hiring: 'yes' } }]);
+row = (await sql`select co_size, co_growth, co_hiring from inbox_leads where id = ${LI}`)[0];
+check('company facts are saved (1,200 staff, +12.5% a year, hiring)', r.ok && row.co_size === 1200 && Number(row.co_growth) === 12.5 && row.co_hiring === true, row);
+r = await owner('erpLeadAct', [{ id: LI2, facts: { size: 'lots' } }]);
+check('a wrong number is refused', !r.ok && /company numbers/.test(r.error), r);
+await owner('erpLeadAct', [{ id: LI2, facts: { size: 5, hiring: 'no' } }]);
+r = await owner('erpLeads', [{ kind: 'customer', source: 'linkedin', sort: 'fit', open: LI }]);
+const top = r.result && r.result.leads[0];
+check('best fit first: the hiring, growing company is on top, with its facts and last touch', r.ok && r.result.sort === 'fit' && top.id === LI && top.co.size === 1200 && top.co.hiring === true && top.li.last === 'connect', { sort: r.result && r.result.sort, ids: r.result && r.result.leads.map((x) => x.name), co: top && top.co, li: top && top.li });
+check('...its history shows the LinkedIn touches', top && top.history.some((h) => h.what === 'LinkedIn: InMail sent') && top.history.some((h) => /^Company facts: 1200 staff, \+12.5% a year, hiring$/.test(h.what)), top && top.history);
+check('the owner sees InMail sent this month (1) and the touch list', r.result.linkedin && r.result.linkedin.inmailMonth === 1 && r.result.linkedin.touches.length === 5, r.result.linkedin);
+r = await mgr('erpLeads', [{ kind: 'customer' }]);
+check('a manager gets no LinkedIn panel', r.ok && r.result.linkedin === null, r.result && r.result.linkedin);
+
 // ---- the other business sees none of it
 const other = (await sql`select count(*)::int as n from inbox_leads where business_id = ${FIX.B2}`)[0].n;
 check('the other business is untouched', other === 0, other);
