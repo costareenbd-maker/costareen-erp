@@ -40588,7 +40588,7 @@ saveProduct = function () {
     var who = l.company && l.name ? l.company + ' · ' + l.name : (l.company || l.name || l.phone || 'No name');
     var h = '<div class="l2-row"><div class="l2-top"><div style="flex:1 1 280px">' + (l.heat ? '<span class="l2-heat ' + esc(l.heat) + '">' + esc(l.heat) + '</span>' : '') +
       '<span class="l2-name" data-l2open="' + l.id + '" data-noi18n="1">' + esc(who) + '</span>' + (l.city ? ' <span class="en-meta">' + esc(l.city) + '</span>' : '') +
-      '<div class="l2-why" data-noi18n="1">' + esc(l.why || l.want || '') + '</div></div>' +
+      '<div class="l2-why" data-noi18n="1">' + esc(l.why || l.want || '') + '</div>' + (window.ldLiLine ? window.ldLiLine(l).replace(/^<br>/, '') : '') + '</div>' +
       '<div class="l2-act">' + reach(l) + '<select class="i" data-ldstage="' + l.id + '" style="min-width:110px;padding:3px 6px">' + stages.map(function (n, i) { return '<option value="' + (i + 1) + '"' + (l.stage === i + 1 ? ' selected' : '') + '>' + esc(n) + '</option>'; }).join('') + '</select></div></div>';
     if (open) {
       var fm = /^First message \(draft\): ([\s\S]*)$/.exec(l.note || '');
@@ -40598,7 +40598,8 @@ saveProduct = function () {
           : l.note ? '<div style="white-space:pre-wrap" data-noi18n="1"><b>Note:</b> ' + esc(l.note) + '</div>' : '') +
         '<div class="ap-row" style="margin-top:6px"><button class="btn small" type="button" data-l2edit="' + l.id + '">Change details / notes / history</button>' +
         (l.kind === 'supplier' ? (l.supplierId ? '<span class="pill ok">is a supplier</span>' : '<button class="btn small primary" type="button" data-ldconv="supplier" data-id="' + l.id + '">Make a supplier</button>')
-          : (l.customerId ? '<span class="pill ok">is a customer</span>' : '<button class="btn small primary" type="button" data-ldconv="customer" data-id="' + l.id + '">Make a customer</button>')) + '</div></div>';
+          : (l.customerId ? '<span class="pill ok">is a customer</span>' : '<button class="btn small primary" type="button" data-ldconv="customer" data-id="' + l.id + '">Make a customer</button>')) + '</div>' +
+        (window.ldLiBlock ? window.ldLiBlock(l, LD.data) : '') + '</div>';
     }
     return h + '</div>';
   }
@@ -40607,7 +40608,8 @@ saveProduct = function () {
     var d = LD.data; if (!d) { if (typeof ldLoad === 'function') ldLoad(); return '<div class="loading">Loading the leads…</div>'; }
     var R = d.research || {}, last = R.last, busy = last && /queued|running/.test(last.status), sup = LD.kind === 'supplier';
     var h = '<section><div class="tabs"><button type="button" data-ldkind="customer" aria-selected="' + !sup + '">Customers <b>' + fmt(d.counts.customer || 0) + '</b></button>' +
-      '<button type="button" data-ldkind="supplier" aria-selected="' + sup + '">Suppliers <b>' + fmt(d.counts.supplier || 0) + '</b></button></div>';
+      '<button type="button" data-ldkind="supplier" aria-selected="' + sup + '">Suppliers <b>' + fmt(d.counts.supplier || 0) + '</b></button></div>' +
+      (window.ldLiHead ? '<div class="ld-acts" style="margin-top:8px">' + window.ldLiHead(LD) + '</div>' : '');
     if (d.canFind) {
       h += '<div class="card" style="margin-top:10px"><div class="l2-find"><div style="flex:1 1 300px"><label class="f" for="l2_what">Find new ' + (sup ? 'suppliers' : 'customers') + '</label>' +
         '<input class="i" id="l2_what" placeholder="' + (sup ? 'Optional - e.g. PETG makers in China' : 'Optional - e.g. universities with robotics labs') + '"></div>' +
@@ -72632,28 +72634,35 @@ html[data-theme="dark"] .dkx-in,html[data-theme="dark"] .dkx-ta{background:#1213
 <script>
 (function () {
   function own() { return !!(window.ME && ME.role === 'owner'); }
+  var BN = { 'Connection request sent': 'কানেকশন রিকোয়েস্ট পাঠিয়েছি', 'InMail sent': 'InMail পাঠিয়েছি', 'Message sent': 'মেসেজ পাঠিয়েছি',
+    'InMail replied': 'InMail-এর উত্তর এসেছে', 'Viewed my profile': 'আমার প্রোফাইল দেখেছে', 'Best fit first': 'সবচেয়ে মানানসই আগে',
+    'Newest first': 'নতুনগুলো আগে', 'InMail this month': 'এ মাসে InMail', 'Staff': 'কর্মী', 'Growth % a year': 'বছরে বৃদ্ধি %', 'Hiring': 'লোক নিচ্ছে',
+    'Not known': 'জানা নেই', 'Save company facts': 'কোম্পানির তথ্য সেভ করুন', 'Saved on the lead.': 'লিডে সেভ হয়েছে।',
+    'Company facts saved.': 'কোম্পানির তথ্য সেভ হয়েছে।', 'staff': 'কর্মী', 'a year': 'বছরে', 'hiring': 'লোক নিচ্ছে', 'InMail you marked as sent on leads this month': 'এ মাসে লিডে যত InMail পাঠানো লিখেছেন' };
+  try { Object.keys(BN).forEach(function (k) { if (!I18N_BN[k]) I18N_BN[k] = BN[k]; }); } catch (e) {}
+  function T(s) { return (typeof LANG !== 'undefined' && LANG === 'bn' && BN[s]) || s; }
   window.ldLiLine = function (l) {
     var c = l.co || {}, b = [];
-    if (c.size !== null && c.size !== undefined) b.push(fmt(c.size) + ' staff');
-    if (c.growth !== null && c.growth !== undefined) b.push((c.growth > 0 ? '+' : '') + c.growth + '% a year');
-    if (c.hiring === true) b.push('hiring');
-    var li = l.li ? 'LinkedIn: ' + l.li.name + ' · ' + l.li.at : '';
-    return (b.length ? '<br><span class="ld-fit">' + esc(b.join(' · ')) + '</span>' : '') + (li ? '<br><span class="ld-fit">' + esc(li) + '</span>' : '');
+    if (c.size !== null && c.size !== undefined) b.push(fmt(c.size) + ' ' + T('staff'));
+    if (c.growth !== null && c.growth !== undefined) b.push(T('a year') === 'a year' ? (c.growth > 0 ? '+' : '') + c.growth + '% a year' : T('a year') + ' ' + (c.growth > 0 ? '+' : '') + c.growth + '%');
+    if (c.hiring === true) b.push(T('hiring'));
+    var li = l.li ? 'LinkedIn: ' + T(l.li.name) + ' · ' + l.li.at : '';
+    return (b.length ? '<br><span class="ld-fit" data-noi18n="1">' + esc(b.join(' · ')) + '</span>' : '') + (li ? '<br><span class="ld-fit" data-noi18n="1">' + esc(li) + '</span>' : '');
   };
   window.ldLiHead = function (LD) {
-    var d = LD.data || {}, h = '<button class="btn" type="button" data-ldlisort="1" aria-pressed="' + (LD.sort === 'fit') + '">' + (LD.sort === 'fit' ? 'Newest first' : 'Best fit first') + '</button>';
-    if (d.linkedin) h += '<span class="pill" title="InMail you marked as sent on leads this month">InMail this month: ' + fmt(d.linkedin.inmailMonth) + '</span>';
+    var d = LD.data || {}, h = '<button class="btn" type="button" data-ldlisort="1" aria-pressed="' + (LD.sort === 'fit') + '">' + T(LD.sort === 'fit' ? 'Newest first' : 'Best fit first') + '</button>';
+    if (d.linkedin) h += '<span class="pill" data-noi18n="1" title="' + esc(T('InMail you marked as sent on leads this month')) + '">' + esc(T('InMail this month')) + ': ' + fmt(d.linkedin.inmailMonth) + '</span>';
     return h;
   };
   window.ldLiBlock = function (l, d) {
     if (!own() || !d || !d.linkedin) return '';
     var c = l.co || {}, v = function (x) { return x === null || x === undefined ? '' : String(x); };
     return '<div class="ld-li"><div class="ld-li-h">LinkedIn</div><div class="row">' +
-      d.linkedin.touches.map(function (t) { return '<button class="btn small" type="button" data-ldli="' + esc(t.key) + '" data-id="' + l.id + '">' + esc(t.name) + '</button>'; }).join('') + '</div>' +
-      '<div class="row" style="margin-top:8px"><div><label class="f" for="ld_cs">Staff</label><input class="i" id="ld_cs" inputmode="numeric" value="' + esc(v(c.size)) + '"></div>' +
-      '<div><label class="f" for="ld_cg">Growth % a year</label><input class="i" id="ld_cg" inputmode="decimal" value="' + esc(v(c.growth)) + '"></div>' +
-      '<div><label class="f" for="ld_ch">Hiring</label><select class="i" id="ld_ch"><option value=""' + (c.hiring === null || c.hiring === undefined ? ' selected' : '') + '>Not known</option><option value="yes"' + (c.hiring === true ? ' selected' : '') + '>Yes</option><option value="no"' + (c.hiring === false ? ' selected' : '') + '>No</option></select></div>' +
-      '<button class="btn small" type="button" data-ldfacts="' + l.id + '">Save company facts</button></div></div>';
+      d.linkedin.touches.map(function (t) { return '<button class="btn small" type="button" data-ldli="' + esc(t.key) + '" data-id="' + l.id + '">' + esc(T(t.name)) + '</button>'; }).join('') + '</div>' +
+      '<div class="row" style="margin-top:8px"><div><label class="f" for="ld_cs">' + T('Staff') + '</label><input class="i" id="ld_cs" inputmode="numeric" value="' + esc(v(c.size)) + '"></div>' +
+      '<div><label class="f" for="ld_cg">' + T('Growth % a year') + '</label><input class="i" id="ld_cg" inputmode="decimal" value="' + esc(v(c.growth)) + '"></div>' +
+      '<div><label class="f" for="ld_ch">' + T('Hiring') + '</label><select class="i" id="ld_ch"><option value=""' + (c.hiring === null || c.hiring === undefined ? ' selected' : '') + '>' + T('Not known') + '</option><option value="yes"' + (c.hiring === true ? ' selected' : '') + '>Yes</option><option value="no"' + (c.hiring === false ? ' selected' : '') + '>No</option></select></div>' +
+      '<button class="btn small" type="button" data-ldfacts="' + l.id + '">' + T('Save company facts') + '</button></div></div>';
   };
   function done(msg) { return function () { toast(msg); if (typeof window.ldLoad === 'function') window.ldLoad(); }; }
   function bad(e) { toast(esc((e && e.message) || e), true, 9000); }
@@ -72661,10 +72670,10 @@ html[data-theme="dark"] .dkx-in,html[data-theme="dark"] .dkx-ta{background:#1213
     if (VIEW !== 'leads' && VIEW !== 'crm') return;
     var t = e.target.closest && e.target.closest('[data-ldli],[data-ldfacts],[data-ldlisort]'); if (!t || !window.LD) return;
     if (t.hasAttribute('data-ldlisort')) { LD.sort = LD.sort === 'fit' ? '' : 'fit'; if (typeof window.ldLoad === 'function') window.ldLoad(); return; }
-    if (t.hasAttribute('data-ldli')) { srv('erpLeadAct', [{ id: t.getAttribute('data-id'), li: t.getAttribute('data-ldli') }], done('Saved on the lead.'), bad); return; }
+    if (t.hasAttribute('data-ldli')) { srv('erpLeadAct', [{ id: t.getAttribute('data-id'), li: t.getAttribute('data-ldli') }], done(T('Saved on the lead.')), bad); return; }
     if (t.hasAttribute('data-ldfacts')) {
       var g = function (id) { var n = document.getElementById(id); return n ? n.value : ''; };
-      srv('erpLeadAct', [{ id: t.getAttribute('data-ldfacts'), facts: { size: g('ld_cs'), growth: g('ld_cg'), hiring: g('ld_ch') } }], done('Company facts saved.'), bad);
+      srv('erpLeadAct', [{ id: t.getAttribute('data-ldfacts'), facts: { size: g('ld_cs'), growth: g('ld_cg'), hiring: g('ld_ch') } }], done(T('Company facts saved.')), bad);
     }
   });
 })();
