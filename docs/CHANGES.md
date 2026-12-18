@@ -5926,3 +5926,10 @@ Owner moved his personal LinkedIn to Premium Business and asked that every plan 
   credits left are still typed in G:/_ai/LINKEDIN-PREMIUM.md, not in the ERP; screen strings are English like the rest
   of Leads; safety caps in the Brand desk bridge unchanged until the real limits are verified.
 
+- LIVE 18 Dec 2026 (release #108, owner in chat: "Yes, release live"): migration 201 on postgres + both *_native
+  (pg_dumps first), function file-by-file (handlers/leads.js only; live was main 59b089f^), page = #107 perf-1 live
+  source + this stage's hunks (built, minified, split), sw cz-shell-v4-native-lipremium1-f130c3f on both Pages
+  projects. On the live function tree + kit: leads 50, crm 81, inbox 172 passed. Live check: erpLeads (plain and
+  sort fit) ok with the owner's linkedin panel; a wrong touch is refused; the new /a/ files serve 200.
+  Later commit f130c3f made the Leads card list words follow the page language (Bangla), so the note above about
+  English strings no longer holds.
