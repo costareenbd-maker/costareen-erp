@@ -14,9 +14,15 @@ deps.geminiKey = 'k';
 
 const OWN = { boss1: '8801900000652', ai9: '8801900000659' };
 const sent = [], made = [];
-let inGroup = true;
+let inGroup = true, waDown = '';   // alvi-guard-1: '' = fine, 'close' = logged out, 'dead' = says open but calls fail
+const restarts = [];
 web.on(/evo\.test/, (url, opts) => {
   const b = opts && opts.body ? JSON.parse(opts.body) : null;
+  const bossUrl = /\/boss1(\?|$)/.test(url);
+  if (/connectionState/.test(url)) return { status: 200, body: { instance: { state: bossUrl && waDown === 'close' ? 'close' : 'open' } } };
+  if (/fetchAllGroups/.test(url)) return bossUrl && waDown ? { status: 500, body: { status: 500, error: 'Internal Server Error', response: { message: 'Connection Closed' } } } : { status: 200, body: [] };
+  if (/instance\/restart/.test(url)) { restarts.push(url); return { status: 200, body: {} }; }
+  if (/group\/create\/boss1/.test(url) && waDown) return { status: 500, body: { message: 'Connection Closed' } };
   if (/fetchInstances/.test(url)) { const inst = /instanceName=([^&]+)/.exec(url)[1]; return { status: 200, body: [{ name: inst, ownerJid: OWN[inst] + '@s.whatsapp.net' }] }; }
   if (/group\/create\/boss1/.test(url)) { made.push(b); return { status: 201, body: { id: '1203630000000' + made.length + '@g.us', subject: b.subject } }; }
   if (/group\/participants/.test(url)) return { status: 200, body: { participants: (inGroup ? made[made.length - 1].participants : made[made.length - 1].participants.slice(1)).map((p) => ({ id: p + '@s.whatsapp.net' })) } };
@@ -197,4 +203,49 @@ for (let k = 0; k < 3; k++) await asB(async (ctx) => cg.reviewGroupTick(day1(ctx
 check('grev-1: one card per invoice, never twice', (await sql`select invoice_no, count(*)::int n from review_asks where invoice_no is not null group by 1 having count(*) > 1`).length === 0);
 check('grev-1: an invoice of our own team never gets a card', !(await sql`select 1 from review_asks where invoice_no like 'INV-TEAM-%'`).length);
 check('grev-1: the other business is untouched', !(await sql`select 1 from review_asks where business_id = ${FIX.B2}`).length);
+
+// alvi-guard-1 (26 Dec 2026): the manager's number was logged out for 25 days; making stopped for good, one stopped buyer
+// blocked every invoice and review after it, and nobody was told.
+const pg = await asB(async (ctx) => ib.profile(ctx, false));
+let st = await asB(async (ctx) => cg.waState(ctx, BOSS));
+check('alvi-guard-1: a connected number is ok', st.ok, st);
+waDown = 'dead';
+st = await asB(async (ctx) => cg.waState(ctx, BOSS));
+check('alvi-guard-1: "open" but every call fails ("Connection Closed") is seen as dead', !st.ok && st.state === 'dead' && /Connection Closed/.test(st.why), st);
+waDown = 'close';
+st = await asB(async (ctx) => cg.waState(ctx, BOSS));
+check('alvi-guard-1: a logged-out number says scan the QR again', !st.ok && st.state === 'close' && /QR/.test(st.why), st);
+// three failed makes in a row, the number still down: a new buyer waits, a buyer with a group still gets the invoice
+await sql`insert into customer_groups (business_id, phone, name, source, status, queued_at) values
+  (${FIX.B}, '8801714000101', 'F1', 'purchase', 'failed', now() + interval '1 hour'), (${FIX.B}, '8801714000102', 'F2', 'purchase', 'failed', now() + interval '1 hour'),
+  (${FIX.B}, '8801714000103', 'F3', 'purchase', 'failed', now() + interval '1 hour')`;
+await sql`insert into invoices (business_id, invoice_no, customer_name, customer_phone, subtotal, grand_total, created_at) values
+  (${FIX.B}, 'INV-AG-NEW', 'New Buyer', '01714000200', 100, 100, now() + interval '1 minute'), (${FIX.B}, 'INV-AG-OLD', 'Karim', '01713000009', 100, 100, now() + interval '2 minutes')`;
+made.length = 0;
+let ag = await asB(async (ctx) => cg.purchaseTick(later(ctx), pg, true));
+check('alvi-guard-1: while making is stopped the new buyer waits and the next invoice (buyer with a group) is still worked', made.length === 0 && ag.invoice === 'INV-AG-OLD', [ag, made]);
+let sentInv = JSON.parse((await sql`select value from business_config where business_id = ${FIX.B} and key = 'cg_inv_sent'`)[0].value).done;
+check('alvi-guard-1: the waiting buyer\'s invoice is not marked done (it goes when the number is back)', !sentInv.includes('INV-AG-NEW'), sentInv.slice(-5));
+const hz = await asB(async (ctx) => cg.groupHealth(later(ctx, 180), pg));
+check('alvi-guard-1: the health check names the logged-out manager number and the invoice still not in a group', !hz.ok && hz.problems.some((x) => x.key === 'wa_manager' && /QR/.test(x.text)) && hz.lateInvoices.includes('INV-AG-NEW'), hz.problems);
+sent.length = 0;
+let ht = await asB(async (ctx) => cg.healthTick(later(ctx, 180), pg, true));
+check('alvi-guard-1: the alert goes on WhatsApp from Alvi\'s number to the manager and the MD', ht.told >= 1 && sent.length >= 1 && sent.every((s) => s.inst === 'ai9') && /Alvi সতর্কতা/.test(sent[0].text) && /INV-AG-NEW/.test(sent[0].text), [ht, sent]);
+sent.length = 0;
+ht = await asB(async (ctx) => cg.healthTick(later(ctx, 240), pg, true));
+check('alvi-guard-1: not again within 6 hours', !sent.length && ht.waiting !== 'night', [ht, sent]);
+waDown = 'dead';
+await sql`update business_config set value = ${JSON.stringify({ told: {} })} where business_id = ${FIX.B} and key = 'cg_health'`;
+restarts.length = 0;
+await asB(async (ctx) => cg.healthTick(later(ctx, 300), pg, true));
+check('alvi-guard-1: a dead socket gets a restart by itself', restarts.length === 1 && /restart\/boss1/.test(restarts[0]), restarts);
+waDown = '';
+made.length = 0;
+ag = await asB(async (ctx) => cg.purchaseTick(later(ctx, 300), pg, true));
+check('alvi-guard-1: once the number is back, making resumes by itself and the waiting buyer gets the group', ag.made && made.length === 1 && made[0].participants[0] === '8801714000200', [ag, made]);
+sent.length = 0;
+await sql`update business_config set value = ${JSON.stringify({ told: { wa_manager: new Date().toISOString() } })} where business_id = ${FIX.B} and key = 'cg_health'`;
+ht = await asB(async (ctx) => cg.healthTick(later(ctx, 400), pg, true));
+check('alvi-guard-1: when it is fixed the team is told so', sent.some((s) => /ঠিক হয়েছে/.test(s.text) && /ম্যানেজারের নম্বর/.test(s.text)), sent);
+check('alvi-guard-1: erpCustomerGroups health is for managers (sales refused)', !(await sales('erpCustomerGroups', [{ action: 'health' }])).ok);
 done();

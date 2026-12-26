@@ -74,6 +74,113 @@ async function numbers(ctx, p) {
   return { maker, ai, aiNo, boss };
 }
 
+/** alvi-guard-1: is this WhatsApp number really connected? Evolution can say "open" while the socket is dead
+ *  ("Connection Closed" on every call, 1-26 Dec 2026), so a light real call is made too. -> { ok, state, why } */
+export async function waState(ctx, ch) {
+  const e = await evo(ctx, ch);
+  if (!e) return { ok: false, state: 'no server', why: 'no server set' };
+  const r = await call(ctx, e.base + '/instance/connectionState/' + encodeURIComponent(e.inst), { method: 'GET', headers: { apikey: e.key } });
+  const state = str(r.json && r.json.instance && r.json.instance.state) || (r.code ? 'http ' + r.code : 'no answer');
+  if (state !== 'open') return { ok: false, state, why: state === 'close' ? 'logged out - scan the QR again' : 'not connected (' + state + ')' };
+  const g = await call(ctx, e.base + '/group/fetchAllGroups/' + encodeURIComponent(e.inst) + '?getParticipants=false', { method: 'GET', headers: { apikey: e.key } });
+  if (Array.isArray(g.json)) return { ok: true, state };
+  const msg = str(g.json && ((g.json.response && g.json.response.message) || g.json.message || g.json.error));
+  return { ok: false, state: 'dead', why: 'says connected but every call fails (' + (msg || g.code || 'no answer') + ')' };
+}
+async function waRestart(ctx, ch) {
+  const e = await evo(ctx, ch);
+  if (e) await call(ctx, e.base + '/instance/restart/' + encodeURIComponent(e.inst), { headers: { apikey: e.key }, body: {} });
+}
+
+// alvi-guard-1 (owner 26 Dec 2026: "Alvi is not sending invoices or asking for reviews, the manager complains - fix it
+// and make a system so it never happens again"). The manager's number was logged out on 1 Dec; group making failed three
+// times, the queue stopped for good and nobody was told for 25 days. Now, every 30 minutes (9:00-22:00 Dhaka):
+//   - both numbers (the manager's = group maker, Alvi's = sender) are checked for real; a dead socket gets one restart
+//     an hour by itself
+//   - invoices older than 2 hours that are still not in a group, and posted invoices older than 7 days with no review
+//     card, are counted
+// Any problem -> a WhatsApp from Alvi's number (or the manager's, if Alvi's is the one down) to the manager, the MD and
+// the owner (superior_wa + team_wa), at most once per 6 hours per problem, and again when it is fixed.
+// Profile switch cg_watch_off turns it off. erpCustomerGroups {action:'health'} shows the same check on demand.
+const HEALTH_KEY = 'cg_health';
+export async function groupHealth(ctx, p) {
+  const N = await numbers(ctx, p);
+  const out = { problems: [], numbers: {} };
+  const chs = await ctx.tx`select * from inbox_channels where business_id = ${ctx.biz} and kind = 'wa_evo' and status = 'live' order by created_at desc, id`;
+  const boss = bossPhones(p.superior_wa)[0] || '';
+  for (const c of chs) {
+    const who = N.maker && c.id === N.maker.id ? 'manager' : N.ai && c.id === N.ai.id ? 'alvi' : '';
+    if (!who) continue;
+    let s; try { s = await waState(ctx, c); } catch (e) { s = { ok: false, state: 'error', why: str(e && e.message).slice(0, 100) }; }
+    out.numbers[who] = { name: str(c.name), number: who === 'manager' ? boss : N.aiNo, ...s };
+    if (!s.ok) out.problems.push({ key: 'wa_' + who, text: (who === 'manager' ? 'ম্যানেজারের নম্বর (' + (boss || str(c.name)) + ')' : 'Alvi-র নম্বর (' + (N.aiNo || str(c.name)) + ')') + ' WhatsApp-এ কাজ করছে না: ' + s.why + (s.state === 'close' ? '। ERP > Inbox > Chat settings > ' + str(c.name) + ' > QR, ওই ফোন দিয়ে স্ক্যান করুন।' : '') });
+  }
+  if (!N.maker) out.problems.push({ key: 'wa_manager', text: 'ম্যানেজারের নম্বর (Agent Desk > superior WhatsApp) Inbox-এ লিঙ্ক করা নেই - গ্রুপ খোলা যাবে না।' });
+  const st = await sentState(ctx);
+  const since = new Date(Math.max(str(p.cg_since) ? new Date(str(p.cg_since)).getTime() : 0, new Date(st.since).getTime()));
+  const done = st.done.length ? st.done : ['-'];
+  const team = teamPhones(p);
+  const late = (await ctx.tx`select invoice_no, customer_phone from invoices where business_id = ${ctx.biz} and voided_at is null and created_at > ${since}
+                             and created_at < ${new Date(ctx.now.getTime() - 2 * 3600e3)} and coalesce(customer_phone, '') <> ''
+                             and not (invoice_no::text = any(${done}::text[])) order by created_at`)
+    .filter((i) => { const ph = phone88(i.customer_phone); return /^8801[3-9][0-9]{8}$/.test(ph) && !team.includes(ph); });
+  out.lateInvoices = late.map((i) => String(i.invoice_no));
+  if (late.length) out.problems.push({ key: 'inv_late', text: late.length + 'টা ইনভয়েস ২ ঘণ্টার বেশি হলো কাস্টমারের গ্রুপে যায়নি: ' + out.lateInvoices.slice(0, 8).join(', ') + (late.length > 8 ? ' …' : '') });
+  if (p.cg_review_on) {
+    const posted = st.done.length ? st.done : ['-'];
+    let skip = [];
+    try { skip = (JSON.parse(str(await getConfig(ctx, REV_KEY, '')) || '{}').skip || []); } catch (_) { skip = []; }
+    const noRev = await ctx.tx`select i.invoice_no from invoices i where i.business_id = ${ctx.biz} and i.voided_at is null and i.cancelled_at is null
+        and i.created_at between ${new Date(ctx.now.getTime() - 21 * DAY)} and ${new Date(ctx.now.getTime() - 7 * DAY)}
+        and i.invoice_no::text = any(${posted}::text[]) and not (i.invoice_no::text = any(${skip.length ? skip : ['-']}::text[]))
+        and exists (select 1 from customer_groups g where g.business_id = i.business_id and g.phone = '88' || right(regexp_replace(coalesce(i.customer_phone, ''), '[^0-9]', '', 'g'), 11) and g.status in ('made', 'invited'))
+        and not exists (select 1 from review_asks a where a.business_id = i.business_id and a.invoice_no = i.invoice_no::text)`;
+    out.reviewsLate = noRev.map((r) => String(r.invoice_no));
+    if (noRev.length >= 3) out.problems.push({ key: 'rev_late', text: noRev.length + 'টা ইনভয়েসের ৭ দিন পেরিয়েছে, রিভিউ চাওয়া হয়নি: ' + out.reviewsLate.slice(0, 6).join(', ') + (noRev.length > 6 ? ' …' : '') });
+  }
+  out.ok = !out.problems.length;
+  return { ...out, N };
+}
+export async function healthTick(ctx, p, anyHour) {
+  if (p.cg_watch_off) return { off: true };
+  const h = Number(formatDate(ctx.now, 'H'));
+  if (!anyHour && (h < 9 || h >= 22)) return { waiting: 'night' };
+  let st = null;
+  try { st = JSON.parse(str(await getConfig(ctx, HEALTH_KEY, '')) || 'null'); } catch (_) { st = null; }
+  st = st && typeof st === 'object' ? st : {};
+  st.told = st.told && typeof st.told === 'object' ? st.told : {};
+  if (st.at && ctx.now.getTime() - new Date(st.at).getTime() < 30 * MIN) return { waiting: 'checked lately' };
+  st.at = ctx.now.toISOString();
+  const r = await groupHealth(ctx, p);
+  // a socket that says "open" but is dead: one restart an hour by itself
+  for (const who of ['manager', 'alvi']) {
+    const n = r.numbers[who];
+    if (n && n.state === 'dead' && (!st.restart || ctx.now.getTime() - new Date(st.restart).getTime() > 60 * MIN)) {
+      const ch = who === 'manager' ? r.N.maker : r.N.ai;
+      if (ch) { try { await waRestart(ctx, ch); st.restart = ctx.now.toISOString(); } catch (_) { /* told below */ } }
+    }
+  }
+  const now = new Set(r.problems.map((x) => x.key));
+  const fresh = r.problems.filter((x) => !st.told[x.key] || ctx.now.getTime() - new Date(st.told[x.key]).getTime() > 6 * 3600e3);
+  const fixed = Object.keys(st.told).filter((k) => !now.has(k));
+  let text = '';
+  if (fresh.length) text = '⚠️ Alvi সতর্কতা (ERP)\n' + fresh.map((x) => '• ' + x.text).join('\n') + '\n\nঠিক না হওয়া পর্যন্ত ৬ ঘণ্টা পরপর জানাব।';
+  if (fixed.length) text += (text ? '\n\n' : '') + '✅ ঠিক হয়েছে: ' + fixed.map((k) => ({ wa_manager: 'ম্যানেজারের নম্বর', wa_alvi: 'Alvi-র নম্বর', inv_late: 'ইনভয়েস পাঠানো', rev_late: 'রিভিউ চাওয়া' }[k] || k)).join(', ');
+  let sent = 0;
+  if (text) {
+    const from = [r.numbers.alvi && r.numbers.alvi.ok ? r.N.ai : null, r.numbers.manager && r.numbers.manager.ok ? r.N.maker : null].filter(Boolean);
+    const to = teamPhones(p);
+    for (const ch of from) {
+      for (const ph of to) { if (ch === r.N.maker && ph === r.N.boss) continue; const s = await sendOut(ctx, ch, { external_id: ph }, { kind: 'text', text }); if (s && s.ok !== false) sent++; }
+      if (sent) break;
+    }
+    if (sent) { for (const x of fresh) st.told[x.key] = ctx.now.toISOString(); for (const k of fixed) delete st.told[k]; }
+    else { try { await ctx.tx.savepoint((t) => t`insert into erp_errors (business_id, who, role, action, message, build) values (${ctx.biz}, 'system', 'system', 'alvi-guard', ${text.slice(0, 900)}, 'cg')`); } catch (_) { /* nowhere else to write it */ } }
+  }
+  await setConfig(ctx, HEALTH_KEY, JSON.stringify(st));
+  return { ok: r.ok, problems: r.problems.length, told: sent };
+}
+
 export function subjectFor(name, gender, shop) {
   const first = str(name).split(/\s+/).filter((w) => !/^(md|mohammad|mohammed|muhammad|mst|mrs|mr|dr)\.?$/i.test(w))[0] || str(name).split(/\s+/)[0] || 'Customer';
   return (first + (gender === 'f' ? ' Apu' : ' Vai') + ' (' + (str(shop) || 'Shop') + ')').slice(0, 60);
@@ -176,8 +283,10 @@ export async function cgTick(ctx) {
   const p = await profile(ctx, false);
   if (!p.cg_on) return { off: true };
   if (str(p.cg_mode) === 'purchase') {
+    let hz;
+    try { hz = await ctx.tx.savepoint(() => healthTick(ctx, p)); } catch (e) { hz = { error: str(e && e.message).slice(0, 160) }; }
     const r = await purchaseTick(ctx, p);
-    if (r && (r.posted || r.made || r.error)) return r;   // one WhatsApp send per tick
+    if (r && (r.posted || r.made || r.error)) return { ...r, health: hz };   // one WhatsApp send per tick
     let rv;
     try { rv = await ctx.tx.savepoint(() => reviewGroupTick(ctx, p)); } catch (e) { rv = { error: str(e && e.message).slice(0, 160) }; }
     return { ...r, review: rv };
@@ -266,7 +375,10 @@ export async function purchaseTick(ctx, p, anyHour) {
   const st = await sentState(ctx);
   const since = new Date(Math.max(str(p.cg_since) ? new Date(str(p.cg_since)).getTime() : ctx.now.getTime(), new Date(st.since).getTime()));
   const last3 = await ctx.tx`select status from customer_groups where business_id = ${ctx.biz} and source = 'purchase' and status in ('made', 'invited', 'failed') order by coalesce(made_at, queued_at) desc limit 3`;
-  const makeStopped = last3.length === 3 && last3.every((r) => r.status === 'failed');
+  // alvi-guard-1 (26 Dec 2026): three failures stop group MAKING only while the manager's number is really down; once
+  // it is connected again making resumes by itself (before, the stop was forever and nobody was told)
+  let makeStopped = last3.length === 3 && last3.every((r) => r.status === 'failed');
+  if (makeStopped) { try { const N = await numbers(ctx, p); if (N.maker && (await waState(ctx, N.maker)).ok) makeStopped = false; } catch (_) { /* stays stopped */ } }
   const day = (await ctx.tx`select count(*)::int n from customer_groups where business_id = ${ctx.biz} and made_at > ${new Date(ctx.now.getTime() - 24 * 3600e3)}`)[0].n;
   const team = new Set(teamPhones(p));
   const done = st.done.length ? st.done : ['-'];
@@ -291,10 +403,11 @@ export async function purchaseTick(ctx, p, anyHour) {
       await sentMark(ctx, st, no);
       return { posted: no };
     }
-    const old = (await ctx.tx`select * from customer_groups where business_id = ${ctx.biz} and phone = ${ph}`)[0];
-    if (old && old.source === 'purchase' && old.status === 'failed') { await sentMark(ctx, st, no); continue; }   // the owner retries by hand
-    if (makeStopped) return { stopped: 'three failures in a row - check the numbers' };
-    if (day >= 30) return { waiting: 'the day is full' };
+    // alvi-guard-1: a buyer whose group failed before is tried again with this new invoice (once - it is marked done
+    // first), instead of the invoice being dropped without a word
+    // alvi-guard-1: a buyer with no group waits (not marked done) while making is stopped, and the invoices of buyers who
+    // already have a group still go out - before, one stopped buyer blocked every invoice and every review after it
+    if (makeStopped || day >= 30) continue;
     await sentMark(ctx, st, no);   // a failed make is recorded on the group row, never retried in a loop
     return groupForBuyer(ctx, p, ph, i.customer_name, no);
   }
@@ -410,6 +523,7 @@ export async function erpCustomerGroups(ctx, payload) {
   const { profile } = await import('./inbox.js');
   const p = await profile(ctx, false);
   const setP = async (patch) => { const { erpInboxProfile } = await import('./inbox2.js'); await erpInboxProfile(ctx, { save: patch }); };
+  if (a === 'health') { const { N, ...h } = await groupHealth(ctx, p); return h; }   // alvi-guard-1: the same check the timer runs
   let note = '';
   if (['start', 'stop', 'per_day', 'make_one', 'after_purchase', 'greet_all'].includes(a) && !roleAtLeast(ctx.s.role, 'shareholder')) throw new Error('Only the owner starts, stops or makes customer groups.');
   if (a === 'fill') note = (await fill(ctx, p)) + ' added to the list';
