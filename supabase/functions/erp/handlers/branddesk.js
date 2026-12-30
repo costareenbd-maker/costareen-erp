@@ -5,7 +5,8 @@
 //
 //   erpBrandDesk()                       online or not, the last check-in, and (when online) today's lines and posts
 //   erpBrandDeskPost({networks, content, at?, urgent?})   one post to several networks, through the PC's pacer
-//   erpBrandDeskDecide({id, action})     a post that was too late: send | drop
+//   erpBrandDeskDecide({id, action})     a post that was too late: send | drop; a post that has not gone yet:
+//                                        cancel (rejected) | back (waiting again, to change) - auto-post-1
 //   erpBrandDeskSetup({key})             owner: the bridge's key (sealed, never shown again); marks the business kind 'brand'
 //   erpBrandDeskBoard()                  brand-2: the content board (Kanboard on the PC): Idea -> ... -> Repurposed
 //   erpBrandDeskCard({title, description?, tags?, column?})   a new card
@@ -487,9 +488,11 @@ export async function erpBrandDeskLine(ctx, payload) {
 export async function erpBrandDeskDecide(ctx, payload) {
   await gate(ctx);
   const a = str(payload && payload.action);
-  if (!['send', 'drop'].includes(a)) throw new Error('পাঠান বা বাদ দিন, একটা বাছুন।');
-  await bridge(ctx, '/decide', { id: str(payload.id), action: a });
-  return erpBrandDesk(ctx);
+  if (!['send', 'drop', 'cancel', 'back'].includes(a)) throw new Error('পাঠান বা বাদ দিন, একটা বাছুন।');
+  const r = await bridge(ctx, '/decide', { id: str(payload.id), action: a });
+  const out = await erpBrandDesk(ctx);
+  // auto-post-1 (30 Dec 2026): the page needs the draft's number to offer undo, or to open it for a change
+  return a === 'cancel' || a === 'back' ? { ...out, out: { draft: parseInt(r && r.draft, 10) || null, story: !!(r && r.story) } } : out;
 }
 
 // brand-7: settings live in the brand core database on the Mac; the ERP is the screen and checks every number first
@@ -537,7 +540,8 @@ export async function erpBrandDeskLint(ctx, payload) {
   return bridge(ctx, '/lint', { text });
 }
 
-// brand-8: nothing is posted from a draft until the owner approves it here; the bridge checks the claims again
+// brand-8: the bridge checks the claims again before a draft is posted. auto-post-1 (owner 30 Dec 2026): a draft goes by
+// itself at its time without his approval; 'save' keeps his change on a waiting draft so the post goes with it
 const DRAFT_PLATFORMS = ['linkedin', 'facebook', 'instagram', 'youtube', 'threads', 'tiktok'];
 export async function erpBrandDeskDrafts(ctx) {
   await gate(ctx);
@@ -567,7 +571,18 @@ export async function erpBrandDeskDraftDecide(ctx, payload) {
   await gate(ctx);
   const p = payload || {}, id = parseInt(p.id, 10), action = str(p.action);
   if (!(id > 0)) throw new Error('একটা ড্রাফট বাছুন।');
-  if (!['approve', 'reject', 'manual', 'undo'].includes(action)) throw new Error('অনুমোদন দিন বা বাদ দিন।');
+  if (!['approve', 'reject', 'manual', 'undo', 'save'].includes(action)) throw new Error('অনুমোদন দিন বা বাদ দিন।');
+  if (action === 'save') {   // auto-post-1
+    const m = { id, action };
+    if (str(p.body)) m.body = str(p.body).slice(0, 63000);
+    if (Array.isArray(p.media)) m.media = p.media.slice(0, 10).filter((x) => x && str(x.id) && /^https:\/\//.test(str(x.path)))
+      .map((x) => ({ id: str(x.id).slice(0, 80), path: str(x.path).slice(0, 600), type: x.type === 'video' ? 'video' : 'image', name: str(x.name).slice(0, 200), asset: str(x.asset).slice(0, 64) }));
+    if (m.media && !m.media.length) delete m.media;
+    const at = p.at ? new Date(p.at) : null;
+    if (at && !Number.isNaN(at.getTime())) m.at = at.toISOString();
+    if (!m.body && !m.media && !m.at) throw new Error('রাখার মতো কোনো বদল নেই।');
+    return bridge(ctx, '/drafts/decide', m);
+  }
   if (action === 'reject') return bridge(ctx, '/drafts/decide', { id, action, note: str(p.note).slice(0, 500) });
   if (action === 'undo') return bridge(ctx, '/drafts/decide', { id, action });   // undo-1: a reject taken back within a minute
   // brand-9: posted by hand (Facebook profile, or an account not connected): no account, the record is kept

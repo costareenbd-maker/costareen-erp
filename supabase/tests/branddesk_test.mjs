@@ -51,9 +51,11 @@ web.on(/^https:\/\/desk-test\.trycloudflare\.com\//, (url, opts) => {
   if (/\/listen(\/(pull|paste|ideas|channel|handed))?$/.test(url)) return { body: { comments: [{ id: 9, platform: 'youtube_ext', author_name: 'Test Shop BD', text: 'Wholesale price for 50 pcs?', summary: 'Asks wholesale price', intent: 'wholesale_interest', lead_kind: 'wholesale_buyer', channel_title: 'Some Channel', source_ref: 'abc123' }], counts: [], channels: [], clusters: [], jobs: {}, made: 2 } };
   if (url.endsWith('/cards/make')) return { body: { job: 'c1', draft: 5, state: 'making' } };
   if (/\/cards\/\d+$/.test(url)) return { body: { draft: 5, pictures: [{ name: 'slide-01.png', src: 'data:image/png;base64,AAAA' }], hits: [], job: { state: 'done' } } };
+  if (url.endsWith('/drafts/decide') && JSON.parse(opts.body).action === 'save') return { body: { saved: 5 } };   // auto-post-1
   if (url.endsWith('/drafts') || url.endsWith('/drafts/make') || url.endsWith('/drafts/decide')) return { body: { waiting: [{ id: 5, platform: 'linkedin', lang: 'en', body: 'Draft', legal_flags: [] }], ideas: [{ id: 3, title_working: 'How to tell a genuine product' }], jobs: {}, networks: [], queued: url.endsWith('/decide') ? ['q1'] : undefined } };
   if (url.endsWith('/lint')) { const t = (opts.body && JSON.parse(opts.body).text) || ''; return { body: { hits: /treats acne/i.test(t) ? [{ rule_id: 3, severity: 'block', reason: 'Health claim', match: 'treats' }] : (/#a #b #c #d/.test(t) ? [{ rule_id: 15, severity: 'warn', reason: 'More than 3 hashtags', match: '#a' }] : []) } }; }
   if (url.endsWith('/settings') || url.endsWith('/settings/weights') || url.endsWith('/settings/cadence')) return { body: { topics: [{ key: 'beauty_wholesale', label_en: 'Wholesale' }, { key: 'printing_3d', label_en: '3D' }], weights: { linkedin: { beauty_wholesale: 100 } }, cadence: [], settings: { cadence_level: 'start', public_name: 'Me', viral_ledger: [1, 2, 3], viral_prev_7: 'x', pc_media_manifest: { sha1: {} }, media_mac_deleted: ['a'] }, connectors: [] } };
+  if (url.endsWith('/decide') && !url.endsWith('/drafts/decide') && ['cancel', 'back'].includes(JSON.parse(opts.body).action)) return JSON.parse(opts.body).id === 'gone-1' ? { status: 409, body: { error: 'পোস্টটা চলে গেছে, আর ফেরানো যাবে না।' } } : { body: { ok: true, draft: 5, action: JSON.parse(opts.body).action } };   // auto-post-1
   if (url.endsWith('/decide')) return { body: { ok: true } };
   if (url.endsWith('/shorts')) return { body: { jobs: { '18181596-5276-4153-9412-2f441efac82b': { state: 'making' } } } };
   if (/\/videos(\?q=.*)?$/.test(url)) return { body: { videos: [{ id: 'v1', name: 'clip01.mp4', duration: 2800, thumb: 'data:image/webp;base64,AAAA' }], q: decodeURIComponent((url.split('q=')[1] || '')) } };
@@ -178,6 +180,20 @@ r = await owner('erpBrandDeskDecide', [{ id: 'a', action: 'fire' }]);
 check('a strange answer is refused', !r.ok, r);
 r = await owner('erpBrandDeskDecide', [{ id: 'a', action: 'drop' }]);
 check('a late post can be dropped', r.ok, r);
+// auto-post-1: posts go without an approval; one that has not gone yet can be rejected or brought back
+r = await owner('erpBrandDeskDecide', [{ id: 'q-1', action: 'cancel' }]);
+check('a post still in the line can be rejected, with its draft number for undo', r.ok && r.result.out.draft === 5, r);
+r = await owner('erpBrandDeskDecide', [{ id: 'q-1', action: 'back' }]);
+check('a post still in the line comes back for a change', r.ok && r.result.out.draft === 5 && seen.filter((x) => x.url.endsWith('/decide')).pop().body.action === 'back', r);
+r = await owner('erpBrandDeskDecide', [{ id: 'gone-1', action: 'cancel' }]);
+check('a post that already went says so', !r.ok && /চলে গেছে/.test(r.error), r);
+r = await mgr('erpBrandDeskDecide', [{ id: 'q-1', action: 'cancel' }]);
+check('a manager cannot take the owner\'s post out', !r.ok, r);
+r = await owner('erpBrandDeskDraftDecide', [{ id: 5, action: 'save', body: 'Changed words', media: [{ id: 'm1', path: 'https://x.example/a.png', type: 'image' }, { id: 'bad', path: 'http://no' }], at: '2027-01-02T07:30:00Z' }]);
+const sv = seen.filter((x) => x.url.endsWith('/drafts/decide')).pop();
+check('a change is kept without an approval', r.ok && sv.body.action === 'save' && sv.body.body === 'Changed words' && sv.body.media.length === 1 && sv.body.at === '2027-01-02T07:30:00.000Z', { r, sv });
+r = await owner('erpBrandDeskDraftDecide', [{ id: 5, action: 'save' }]);
+check('an empty change is refused', !r.ok, r);
 
 // 4b. the content board (brand-2)
 r = await owner('erpBrandDeskBoard', []);

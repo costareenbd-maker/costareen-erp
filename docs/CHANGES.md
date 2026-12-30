@@ -5933,3 +5933,16 @@ Owner moved his personal LinkedIn to Premium Business and asked that every plan 
   sort fit) ok with the owner's linkedin panel; a wrong touch is refused; the new /a/ files serve 200.
   Later commit f130c3f made the Leads card list words follow the page language (Bangla), so the note above about
   English strings no longer holds.
+
+2026-12-30 - auto-post-1 (owner: no more daily approval on the Brand desk) - LIVE
+- Brand desk drafts go out by themselves at their time. The bridge approves a draft 45 minutes before its time
+  (brand-core setting `auto_post`); all claim, picture, video and per-network day limits still apply, and a draft that
+  cannot go says why (`auto_why`). Scope: his Brand desk only; Oliareen and Costareen keep their managers' approval.
+- `erpBrandDeskDecide` takes `cancel` (reject) and `back` (take back to change) for a post still in the line and returns
+  `out: {draft, story}`. `erpBrandDeskDraftDecide` takes `save`: his change is kept on a waiting draft without approving.
+- Page: block `auto-post-1` (saves 2 s after a change), buttons on a post in the line, undo for a reject, new texts.
+- Tests: branddesk 270 passed. Live page = private/live-src-lipremium1 + this stage's hunks, not main's app.html
+  (main still holds unreleased ship work). Durable source: private/live-src-autopost1-20261230.html.
+- Release lesson: never request a new /a/ file by its exact address right after a Pages deploy. An edge that has not got
+  the file yet answers with the page's HTML and the year-long cache keeps it. Deploy the new /a/ file under the OLD page
+  first, check it with a query string until 12 good answers in a row, then deploy the new page.
