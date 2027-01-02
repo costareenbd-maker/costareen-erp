@@ -5946,3 +5946,13 @@ Owner moved his personal LinkedIn to Premium Business and asked that every plan 
 - Release lesson: never request a new /a/ file by its exact address right after a Pages deploy. An edge that has not got
   the file yet answers with the page's HTML and the year-long cache keeps it. Deploy the new /a/ file under the OLD page
   first, check it with a query string until 12 good answers in a row, then deploy the new page.
+
+2027-01-02 - owner-tick-1 (owner: the AI may make a video but must never tick it; short rows; ticked ones on their own page) - NOT LIVE YET
+- Bridge (G:/bendar-brand/bridge/bridge.py): series_autotick is gone; ai_untick() clears the old AI ticks at start (his stay).
+  What the AI made is read from the drafts (AI_MADE), so fill_series / fill_voice still never make one topic twice.
+  /series and /ideas/voice/list also send at, done_at, ai_made and drafts[].made. fill_voice without a language no longer fails.
+- Page (Brand desk > Ideas): voice notes and series are one-line rows (tick box, number, short title, date, time); a tap opens
+  the details. New tab "টিক দেওয়া": everything he ticked, newest first; the tick comes off there too.
+- Tests: bridge/test_ownertick.py on a copy of brand-core 0 fails; branddesk 270 passed. Checked at 375 and 1280 px with real topics.
+- Live release needs: owner's yes; bridge.py to the Mac + docker restart brand-bridge; page source for live =
+  private/live-src-ownertick1-20270102.html (built on live-src-autopost1); desk-web page. No function or database change.

@@ -60380,6 +60380,42 @@ button.bc-ck[disabled]{cursor:default;opacity:.5}
   .bc-pills.it-tabs button.on{background:var(--bc-ink);color:#fff}
   .vn-a .bc-btn.sm{flex:1 1 auto;justify-content:center}
 }
+/* owner-tick-1 (owner 2 Jan 2027): one short row per topic; the tick is his alone; ticked rows live on their own page */
+.ir-b{margin-top:22px}
+.ir-b .bc-h2{flex-wrap:wrap}
+.bc-pills.sr-tabs button.on em{background:#16181D;color:#fff}
+.ir-mo{margin-left:auto;min-height:44px}
+.ir-l{list-style:none;margin:0;padding:0;border-bottom:1px solid var(--bc-rule)}
+.ir{display:grid;grid-template-columns:20px 26px minmax(0,1fr);column-gap:10px;align-items:center;border-top:1px solid var(--bc-rule)}
+.ir-n{font:600 13px/1 "Noto Sans Bengali",system-ui,sans-serif;color:var(--bc-ink-3);text-align:right;font-variant-numeric:tabular-nums}
+button.ir-o{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:14px;min-width:0;min-height:46px;padding:6px 0}
+.ir-o b{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:600 14.5px/1.5 "Noto Sans Bengali",system-ui,sans-serif;color:var(--bc-ink)}
+.ir-m{display:flex;flex:none;align-items:center;gap:12px;font-size:12.5px;line-height:1.5;color:var(--bc-ink-2)}
+.ir-s{white-space:nowrap}
+.ir-s.ai{color:#14532D;font-weight:600}
+.ir-t{display:inline-grid;grid-template-columns:76px 88px;gap:8px;white-space:nowrap}
+.ir-o svg{flex:none;width:16px;height:16px;color:var(--bc-ink-3);transition:transform .15s ease-out}
+.ir.op .ir-o svg{transform:rotate(90deg)}
+.ir.op .ir-o b{white-space:normal}
+button.ir-o:hover b{text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px}
+button.ir-o:focus-visible{outline:2px solid var(--bc-ink);outline-offset:-2px;border-radius:6px}
+.ir-d{grid-column:3;display:flex;flex-direction:column;gap:10px;padding:2px 0 16px;max-width:72ch;min-width:0}
+.ir-k{margin:0;font-size:13px;color:var(--bc-ink-2)}
+.ir-k:empty{display:none}
+.ir .vn-a .bc-btn.sm{min-height:44px}
+.ir .bc-fold.vn-fold{min-height:44px;padding:0;align-self:flex-start}
+@container bc (max-width:759px){
+  .ir{grid-template-columns:20px 22px minmax(0,1fr);column-gap:8px}
+  button.ir-o{display:grid;grid-template-columns:minmax(0,1fr) 16px;gap:1px 8px;padding:8px 0}
+  .ir-o b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;white-space:normal;font-size:14px;line-height:1.45}
+  .ir.op .ir-o b{display:block}
+  .ir-m{grid-column:1;grid-row:2;flex-wrap:wrap;gap:0 10px}
+  .ir-o svg{grid-column:2;grid-row:1/3;align-self:center}
+  .ir-t{display:inline-flex;gap:5px;order:-1}
+  .bc-pills.sr-tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+  .bc-pills.sr-tabs button{padding:6px 12px;font-size:13px}
+}
+@media (prefers-reduced-motion:reduce){.ir-o svg{transition:none}}
 @container bc (max-width:759px){
   .sr-side{grid-column:2;align-items:flex-start;margin-left:30px}
   .sr-side:empty{display:none}
@@ -61167,10 +61203,11 @@ button.bc-ck[disabled]{cursor:default;opacity:.5}
   function ideaTabs() {
     var nd = (C.d.news && C.d.news.news) || [], fresh = nd.filter(function (n) { return n.picked; }).length;
     var vl = (C.d.voice && C.d.voice.ideas) || [], vleft = vl.filter(function (x) { return !x.done; }).length;
-    return '<div class="bc-pills big it-tabs" role="tablist"><button type="button" role="tab" data-bc="itab" data-id="mine"' + (C.itab !== 'news' && C.itab !== 'series' && C.itab !== 'voice' ? ' class="on" aria-selected="true"' : ' aria-selected="false"') + '>আইডিয়া</button>' +
+    return '<div class="bc-pills big it-tabs" role="tablist"><button type="button" role="tab" data-bc="itab" data-id="mine"' + (C.itab !== 'news' && C.itab !== 'series' && C.itab !== 'voice' && C.itab !== 'done' ? ' class="on" aria-selected="true"' : ' aria-selected="false"') + '>আইডিয়া</button>' +
       '<button type="button" role="tab" data-bc="itab" data-id="voice"' + (C.itab === 'voice' ? ' class="on" aria-selected="true"' : ' aria-selected="false"') + '>' + pi('mic') + 'ভয়েস নোট থেকে' + (vleft ? ' <em>' + bn(vleft) + '</em>' : '') + '</button>' +
       '<button type="button" role="tab" data-bc="itab" data-id="series"' + (C.itab === 'series' ? ' class="on" aria-selected="true"' : ' aria-selected="false"') + '>ধাপে ধাপে সিরিজ</button>' +
-      '<button type="button" role="tab" data-bc="itab" data-id="news"' + (C.itab === 'news' ? ' class="on" aria-selected="true"' : ' aria-selected="false"') + '>খবর' + (fresh ? ' <em>' + bn(fresh) + '</em>' : '') + '</button></div>';
+      '<button type="button" role="tab" data-bc="itab" data-id="news"' + (C.itab === 'news' ? ' class="on" aria-selected="true"' : ' aria-selected="false"') + '>খবর' + (fresh ? ' <em>' + bn(fresh) + '</em>' : '') + '</button>' +
+      '<button type="button" role="tab" data-bc="itab" data-id="done"' + (C.itab === 'done' ? ' class="on" aria-selected="true"' : ' aria-selected="false"') + '>' + svg('check') + 'টিক দেওয়া</button></div>';
   }
   // brand-series-1 (owner 17 Nov 2026): "the research on what to make, step by step from the start - like 'Business lesson
   // 101, episode 76' - is not on the Ideas page". Six numbered series from basics to deep, every episode with where it
@@ -61178,88 +61215,102 @@ button.bc-ck[disabled]{cursor:default;opacity:.5}
   var SRLV = { Basics: 'শুরু', Middle: 'মাঝারি', Deep: 'গভীর' };
   var SRST = { gone: ['গেছে', 'gone'], ready: ['যাবে', 'q'], review: ['আপনার রিভিউতে', 'wt'], none: ['এখনো বানানো হয়নি', 'tick'] };
   // series-done-1 (owner 18 Nov 2026): "when one is complete there must be a tick; tick the videos yourself, and keep a place where I
-  // tick the ones I made myself, so one topic is never made twice; new ideas must keep coming". The AI ticks an episode when its
-  // video lands or its post goes; he ticks his own; a ticked episode is never picked again. A series that runs low gets new episodes.
+  // tick the ones I made myself, so one topic is never made twice; new ideas must keep coming". Since owner-tick-1 only he
+  // ticks; a ticked episode is never picked again. A series that runs low gets new episodes.
   // tick-box-1 (owner 18 Nov 2026): only a tick box at the start of the title, no words beside it; the screen reader still hears them
   function tickBox(w, id, done, title, busy) {
     return '<button type="button" class="bc-ck' + (done ? ' on' : '') + '" data-bc="' + w + '" data-id="' + id + '" aria-pressed="' + !!done + '"' + (busy ? ' disabled' : '') +
       ' aria-label="' + esc((done ? 'বানানো হয়েছে: ' : 'বানানো হলে টিক দিন: ') + (title || '')) + '"></button>';
   }
-  function srTick(e) { return tickBox('srtick', e.idea, e.done, e.title, C.busy['srt' + e.idea]); }
-  function tickNote(x) {   // who ticked, plus the reason when it says more than that (draft number in Bangla digits)
-    if (!x.done) return '';
-    var n = String(x.done_note || '').trim();
-    return '<span class="sr-dn" data-noi18n="1">' + (x.done_by === 'owner' ? 'আপনি টিক দিয়েছেন' : 'AI নিজে টিক দিয়েছে') + (n && n !== 'আপনি নিজে বানিয়েছেন' ? ' · ' + esc(bn(n)) : '') + '</span>';
-  }
   var SRWHO = { B1: 'বাংলাদেশের দোকানি আর পেজ সেলার: কোথায় কী পাইকারি পাওয়া যায়', B2: 'অল্প টাকায় ইমপোর্ট শুরু করতে চান যাঁরা', B3: 'আসল-নকল চেনা, যাচাই করা', B4: 'কোরিয়া থেকে বাংলাদেশ: শুরু থেকে শেষ, টাকার হিসাবসহ', E1: 'Foreign suppliers and buyers: the Seoul to Dhaka corridor', E2: 'Foreign brands: how South Asia buys' };
+  // owner-tick-1 (owner 2 Jan 2027): "the AI may make a video but must not tick; the tick is mine. Ticked ones go to another page,
+  // not deleted. Short headings, row by row, with the date and time each one came, so it is easy to scroll." One row per topic, a
+  // tap opens the rest; what the AI made is a word in the row, never a tick.
+  function irWhen(v) { var d = v ? new Date(v) : null; return d && !isNaN(d) ? '<span class="ir-t"><span>' + dDate(d) + '</span> <span>' + dTime(d) + '</span></span>' : '<span class="ir-t"></span>'; }
+  function irAi(x) {
+    var ds = x.drafts || [], vid = ds.filter(function (d) { return d.made; });
+    if (x.ai_made) return '<span class="ir-s ai">' + (vid.some(function (d) { return d.ai; }) ? 'AI ভিডিও বানিয়েছে' : vid.length ? 'ভিডিও হয়েছে' : 'পোস্ট হয়েছে') + '</span>';
+    return ds.length ? '<span class="ir-s">লেখা তৈরি</span>' : '';
+  }
+  function irDrafts(x) {
+    return (x.drafts || []).length ? '<span class="sr-ds">' + x.drafts.map(function (q) { var s1 = SRST[q.state] || SRST.none;
+      return '<button type="button" class="sr-d" data-bc="srpost" data-id="' + q.id + '|' + esc(q.platform) + '|' + esc(q.at || '') + '|' + esc(q.state) + '" title="পোস্টটা খুলুন">' + logo(netOf(q.platform), 13) + (q.at ? pnDay(q.at) + ' ' + pnDate(pnIdx(q.at)) : '') + ' · ' + s1[0] + (q.video ? (q.ai ? ' · AI ভিডিও' : ' · ভিডিও') : '') + '</button>'; }).join('') + '</span>' : '';
+  }
+  // o: {id, n, tick, title, at, sub, body, done}
+  function irRow(o) {
+    var k = 'ir' + o.id, op = !!C.fold[k];
+    return '<li class="ir' + (op ? ' op' : '') + (o.done ? ' dn' : '') + '">' + o.tick + '<span class="ir-n">' + (o.n ? bn(o.n) : '') + '</span>' +
+      '<button type="button" class="ir-o" data-bc="fold" data-id="' + k + '" aria-expanded="' + op + '"><b data-noi18n="1">' + esc(o.title || 'আইডিয়া') + '</b><span class="ir-m">' + (o.sub || '') + irWhen(o.at) + '</span>' + svg('right') + '</button>' +
+      (op ? '<div class="ir-d">' + o.body + '</div>' : '') + '</li>';
+  }
+  function irList(rows) { return '<ol class="ir-l">' + rows.join('') + '</ol>'; }
+  function srTick(e) { return tickBox('srtick', e.idea, e.done, e.title, C.busy['srt' + e.idea]); }
+  function srBody(e) {
+    return '<p class="ir-k">' + [SRLV[e.level] || e.level || '', e.season > 1 ? 'সিজন ' + bn(e.season) : ''].filter(Boolean).join(' · ') + '</p>' +
+      (e.why ? '<p class="vn-ab" data-noi18n="1">' + esc(e.why) + '</p>' : '') + irDrafts(e) +
+      '<div class="vn-a">' + btn(svg('pen') + 'পোস্ট লেখান', 'data-bc="writeidea" data-id="' + e.idea + '"', 'sm dark', 'write') + '</div>';
+  }
+  function srRow(e, name, n) { return irRow({ id: e.idea, n: n || e.ep, tick: srTick(e), title: e.title, at: e.done ? e.done_at : e.at, done: e.done, sub: (name ? '<span class="ir-s">' + esc(name) + '</span>' : '') + (e.new && !e.done ? '<span class="sr-new">নতুন</span>' : '') + irAi(e), body: srBody(e) }); }
   function seriesHtml() {
     var h = headHtml('আইডিয়া', '') + ideaTabs(), g = gate(['series']); if (g) return h + g;
     var S = (C.d.series && C.d.series.series) || [];
     if (!S.length) return h + '<div class="bc-clear"><b>সিরিজ এখনো নেই</b></div>';
-    var tot = S.reduce(function (a, x) { return a + x.eps.length; }, 0), done = S.reduce(function (a, x) { return a + x.done; }, 0);
-    h += '<p class="sr-intro">গবেষণা (১৬ নভেম্বর, "Video topic ranking Bangladesh"): ছয়টা নম্বরওয়ালা সিরিজ, শুরু থেকে গভীর পর্যন্ত, মোট ' + bn(tot) + 'টা পর্ব; এ পর্যন্ত ' + bn(done) + 'টা বানানো হয়েছে (টিক)। ' +
-      'ভিডিও বা পোস্ট হলে AI নিজে টিক দেয়; আপনি নিজে কোনোটা বানালে টিক দিন। টিক দেওয়া পর্ব আর কখনো বানানো হয় না। ' +
-      'কোনো সিরিজে ' + bn((C.d.series && C.d.series.min_left) || 3) + 'টার কম পর্ব বাকি থাকলে AI প্রতিদিন সকালে খোঁজ নিয়ে পরের পর্বগুলো লিখে রাখে।</p>';
-    // next to make
-    h += '<section class="bc-block"><div class="bc-h2"><h2>পরের পর্বগুলো</h2></div><div class="sr-next">' + S.map(function (x) {
-      var e = x.eps.filter(function (q) { return q.ep === x.next; })[0];
-      return '<div class="sr-nxc' + (e && e.done ? ' dn' : '') + '">' + (e ? srTick(e) : '') + '<button type="button" class="sr-nx" data-bc="srsel" data-id="' + esc(x.series) + '"><small>' + esc(x.name) + ' · পর্ব ' + (e ? bn(e.ep) : '—') + (e && e.level ? ' · ' + (SRLV[e.level] || e.level) : '') + (e && e.new ? '<span class="sr-new">নতুন</span>' : '') + (e && e.done ? ' · ' + tickNote(e) : '') + '</small><b data-noi18n="1">' + esc(e ? e.title : 'সব পর্ব বানানো হয়ে গেছে; AI নতুন পর্ব লিখছে') + '</b></button></div>';
-    }).join('') + '</div></section>';
-    var sel = C.srSel && S.some(function (x) { return x.series === C.srSel; }) ? C.srSel : S[0].series;
+    var sel = C.srSel && S.some(function (x) { return x.series === C.srSel; }) ? C.srSel : S[0].series, X = S.filter(function (x) { return x.series === sel; })[0];
     h += '<div class="bc-pills big sr-tabs" role="tablist" aria-label="সিরিজ">' + S.map(function (x) {
-      return '<button type="button" role="tab" data-bc="srsel" data-id="' + esc(x.series) + '" aria-selected="' + (x.series === sel) + '"' + (x.series === sel ? ' class="on"' : '') + '>' + esc(x.name) + ' <em>' + bn(x.done) + '/' + bn(x.eps.length) + '</em></button>';
+      return '<button type="button" role="tab" data-bc="srsel" data-id="' + esc(x.series) + '" aria-selected="' + (x.series === sel) + '"' + (x.series === sel ? ' class="on"' : '') + '>' + esc(x.name) + ' <em>' + bn(x.eps.filter(function (e) { return !e.done; }).length) + '</em></button>';
     }).join('') + '</div>';
-    var X = S.filter(function (x) { return x.series === sel; })[0];
-    var mo = X.more || {}, mw = mo.state === 'working' || C.busy['srm' + X.series];
-    h += '<section class="bc-block sr-list"><p class="sr-who">' + esc(SRWHO[X.series] || '') + (X.lang === 'en' ? ' · ইংরেজিতে (LinkedIn, Threads, Instagram)' : ' · বাংলায় (Facebook, TikTok, YouTube, Instagram)') + '</p>' +
-      '<div class="sr-more"><p>' + (mw ? 'AI এখন খোঁজ নিচ্ছে আর নতুন পর্ব লিখছে (২-৪ মিনিট)। পেজ বন্ধ করলেও চলবে।' :
-        'বাকি আছে ' + bn(X.left || 0) + 'টা পর্ব' + (X.season > 1 ? ' · এখন সিজন ' + bn(X.season) : '') + '। ' + (mo.state === 'done' && mo.added ? 'শেষবার ' + bn(mo.added) + 'টা নতুন পর্ব যোগ হয়েছে। ' : mo.state === 'failed' ? 'শেষবার লেখা যায়নি' + (mo.error ? ': ' + esc(mo.error) : '') + '। ' : '') +
-        'নতুন পর্ব: আগে কী বানানো হয়েছে, দর্শক কী জিজ্ঞেস করছে আর গবেষণার পরিকল্পনা দেখে AI পরের ৪-৬টা লেখে, পুরোনোটার সাথে না মিলিয়ে।') + '</p>' +
-      '<button type="button" class="bc-btn" data-bc="srmore" data-id="' + esc(X.series) + '"' + (mw ? ' disabled' : '') + '>' + (mw ? 'লেখা হচ্ছে…' : 'নতুন পর্ব বানান') + '</button></div>' + X.eps.map(function (e) {
-      var st = SRST[e.state] || SRST.none;
-      return '<div class="sr-ep' + (e.ep === X.next ? ' nx' : '') + (e.done ? ' dn' : '') + '"><span class="sr-n">' + bn(e.ep) + '</span><div class="sr-b"><div class="sr-tl">' + srTick(e) + '<b data-noi18n="1">' + esc(e.title) + (e.new ? '<span class="sr-new">নতুন</span>' : '') + '</b></div><small>' + (SRLV[e.level] || e.level || '') + (e.season > 1 ? ' · সিজন ' + bn(e.season) : '') + (e.ep === X.next ? ' · <i>পরেরটা এটা</i>' : '') + (e.done ? ' · ' + tickNote(e) : '') + '</small>' +
-        (e.new && e.why ? '<span class="sr-why" data-noi18n="1">' + esc(e.why) + '</span>' : '') +
-        (e.drafts.length ? '<span class="sr-ds">' + e.drafts.map(function (d) { var s1 = SRST[d.state] || SRST.none;
-          return '<button type="button" class="sr-d" data-bc="srpost" data-id="' + d.id + '|' + esc(d.platform) + '|' + esc(d.at || '') + '|' + esc(d.state) + '" title="পোস্টটা খুলুন">' + logo(netOf(d.platform), 13) + (d.at ? pnDay(d.at) + ' ' + pnDate(pnIdx(d.at)) : '') + ' · ' + s1[0] + (d.video ? (d.ai ? ' · AI ভিডিও' : ' · ভিডিও') : '') + '</button>'; }).join('') + '</span>' : '') +
-        '</div><span class="sr-side">' + (e.state && e.state !== 'none' ? '<span class="sr-st">' + pnStn(st[1]) + st[0] + '</span>' : '') + '</span></div>';
-    }).join('') + '</section>';
-    return h;
+    var mo = X.more || {}, mw = mo.state === 'working' || C.busy['srm' + X.series], L = X.eps.filter(function (e) { return !e.done; });
+    h += '<section class="bc-block ir-b"><div class="bc-h2"><h2>' + esc(X.name) + '</h2><span>' + bn(L.length) + 'টা বাকি · ' + bn(X.eps.length - L.length) + 'টায় টিক</span>' + qh('sr', 'কীভাবে কাজ করে') +
+      '<button type="button" class="bc-btn sm ir-mo" data-bc="srmore" data-id="' + esc(X.series) + '"' + (mw ? ' disabled' : '') + '>' + (mw ? 'লেখা হচ্ছে…' : 'নতুন পর্ব বানান') + '</button></div>' +
+      qt('sr', esc(SRWHO[X.series] || '') + (X.lang === 'en' ? ' · ইংরেজিতে।' : ' · বাংলায়।') + ' টিক শুধু আপনি দেন। AI কোনো পর্ব বানালে সারিতে লেখা থাকে, আর সেটা সে দ্বিতীয়বার বানায় না। টিক দেওয়া পর্ব “টিক দেওয়া” পাতায় যায়, AI-ও আর বানায় না। ' + bn((C.d.series && C.d.series.min_left) || 3) + 'টার কম নতুন পর্ব থাকলে AI নিজে পরের পর্ব লিখে রাখে।');
+    if (mw) h += '<p class="ir-k">AI নতুন পর্ব লিখছে, ২-৪ মিনিট। পেজ বন্ধ করলেও চলবে।</p>';
+    else if (mo.state === 'failed') h += '<p class="ir-k">শেষবার নতুন পর্ব লেখা যায়নি' + (mo.error ? ': ' + esc(mo.error) : '') + '।</p>';
+    return h + (L.length ? irList(L.map(function (e) { return srRow(e); })) : '<div class="bc-clear"><b>সব পর্বে টিক দেওয়া হয়ে গেছে</b></div>') + '</section>';
   }
   // voice-idea-1 (owner 18 Nov 2026): "when I give the journal bot a voice note about an idea I will make a video about later, keep
   // it where it belongs: a box in Ideas, 'from voice notes', my talk refined into a clean write-up, so nothing gets lost". The
   // journal bot sends each video idea of a note to the bridge; the AI writes it up in clean Bangla, his own words stay below.
   function vTick(i) { return tickBox('vtick', i.id, i.done, i.title, C.busy['vt' + i.id]); }
-  function voiceCard(i) {
-    var d = i.at ? new Date(i.at) : null, raw = !!C.fold['vr' + i.id], part = String(i.part || '').trim(), full = String(i.transcript || '').trim();
-    var h = '<article class="vn' + (i.done ? ' dn' : '') + '"><header class="vn-h"><span class="vn-d">' + pi('mic') + (d && !isNaN(d) ? dDate(d) + ', ' + dTime(d) : 'ভয়েস নোট') + '</span>' +
-      (i.lang === 'en' ? '<span class="vn-l">ইংরেজি ভিডিও</span>' : '') + (i.topic ? '<span class="vn-l">' + esc(topicName(i.topic)) + '</span>' : '') + (i.done ? tickNote(i) : '') + '</header>' +
-      '<div class="sr-tl">' + vTick(i) + '<h3 data-noi18n="1">' + esc(i.title || 'আইডিয়া') + '</h3></div>';
+  function voiceBody(i) {
+    var raw = !!C.fold['vr' + i.id], part = String(i.part || '').trim(), full = String(i.transcript || '').trim();
+    var h = i.lang === 'en' || i.topic ? '<p class="ir-k">' + [i.lang === 'en' ? 'ইংরেজি ভিডিও' : '', i.topic ? esc(topicName(i.topic)) : ''].filter(Boolean).join(' · ') + '</p>' : '';
     if (i.about) h += '<p class="vn-ab" data-noi18n="1">' + esc(i.about) + '</p>';
     if (i.why || i.for_whom || (i.points || []).length) {
       h += '<dl class="vn-k">' + (i.why ? '<div><dt>কেন</dt><dd data-noi18n="1">' + esc(i.why) + '</dd></div>' : '') +
         ((i.points || []).length ? '<div><dt>মূল কথা</dt><dd><ul data-noi18n="1">' + i.points.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul></dd></div>' : '') +
         (i.for_whom ? '<div><dt>কার জন্য</dt><dd data-noi18n="1">' + esc(i.for_whom) + '</dd></div>' : '') + '</dl>';
     }
-    if ((i.drafts || []).length) h += '<span class="sr-ds">' + i.drafts.map(function (q) { var s1 = SRST[q.state] || SRST.none;
-      return '<button type="button" class="sr-d" data-bc="srpost" data-id="' + q.id + '|' + esc(q.platform) + '|' + esc(q.at || '') + '|' + esc(q.state) + '" title="পোস্টটা খুলুন">' + logo(netOf(q.platform), 13) + (q.at ? pnDay(q.at) + ' ' + pnDate(pnIdx(q.at)) : '') + ' · ' + s1[0] + (q.video ? (q.ai ? ' · AI ভিডিও' : ' · ভিডিও') : '') + '</button>'; }).join('') + '</span>';
+    h += irDrafts(i);
     h += '<button type="button" class="bc-fold vn-fold' + (raw ? ' on' : '') + '" data-bc="fold" data-id="vr' + i.id + '" aria-expanded="' + raw + '">' + svg('right') + (raw ? 'আসল কথা লুকান' : 'আপনার আসল কথা') + '</button>';
     if (raw) h += '<div class="vn-raw">' + (part && part !== full ? '<p class="vn-rl">এই আইডিয়ার অংশ</p><blockquote data-noi18n="1">' + esc(part) + '</blockquote><p class="vn-rl">পুরো ভয়েস নোট</p>' : '') + '<blockquote data-noi18n="1">' + esc(full || part) + '</blockquote></div>';
-    h += '<div class="vn-a">' + btn(svg('pen') + 'পোস্ট লেখান', 'data-bc="writeidea" data-id="' + i.id + '"', 'sm dark', 'write') + btn(pi('media') + 'ভিডিও বানান', 'data-bc="vvideo" data-id="' + i.id + '"', 'sm', 'vv' + i.id) + '</div>';
-    return h + '</article>';
+    return h + '<div class="vn-a">' + btn(svg('pen') + 'পোস্ট লেখান', 'data-bc="writeidea" data-id="' + i.id + '"', 'sm dark', 'write') + btn(pi('media') + 'ভিডিও বানান', 'data-bc="vvideo" data-id="' + i.id + '"', 'sm', 'vv' + i.id) + '</div>';
   }
+  // the number is the order the note came in (1 = the first one ever), so a tick never renumbers the rest
+  function voiceNo() { var m = {}; ((C.d.voice && C.d.voice.ideas) || []).slice().sort(function (a, b) { return new Date(a.at) - new Date(b.at) || a.id - b.id; }).forEach(function (x, k) { m[x.id] = k + 1; }); return m; }
+  function voiceRow(i, n, src) { return irRow({ id: i.id, n: n, tick: vTick(i), title: i.title, at: i.done ? i.done_at || i.at : i.at, done: i.done, sub: (src ? '<span class="ir-s">ভয়েস নোট</span>' : '') + irAi(i), body: voiceBody(i) }); }
   function voiceHtml() {
     var h = headHtml('আইডিয়া', '') + ideaTabs(), g = gate(['voice']); if (g) return h + g;
-    var L = (C.d.voice && C.d.voice.ideas) || [], left = L.filter(function (x) { return !x.done; }).length;
-    h += '<section class="bc-block vn-s"><div class="bc-h2"><h2>ভয়েস নোট থেকে</h2><span>' + bn(left) + 'টা বাকি · মোট ' + bn(L.length) + '</span>' + qh('vn', 'কীভাবে কাজ করে') + '</div>' +
-      qt('vn', 'Telegram-এ journal bot-কে ভয়েস নোটে বলুন, যেমন “এটা নিয়ে পরে একটা ভিডিও বানাব…”। AI কথাটা গুছিয়ে এখানে লেখে: ভিডিওটা কী নিয়ে, কেন, মূল কথা, কার জন্য। আপনার আসল কথাও হুবহু রাখা থাকে। ' +
-        'এক নোটে কয়েকটা আইডিয়া থাকলে আলাদা আলাদা কার্ড হয়। রাতের AI ভিডিও আপনার এই আইডিয়াগুলো সবার আগে নেয়; টিক দেওয়া আইডিয়া আর কখনো বানানো হয় না।');
-    if (!L.length) return h + '<div class="bc-clear"><b>এখনো কোনো ভয়েস আইডিয়া নেই</b><p>Telegram-এ journal bot-কে ভয়েস নোটে আইডিয়াটা বলুন।</p></div></section>';
-    return h + '<div class="vn-g">' + L.map(voiceCard).join('') + '</div></section>';
+    var A = (C.d.voice && C.d.voice.ideas) || [], L = A.filter(function (x) { return !x.done; }).sort(function (a, b) { return new Date(b.at) - new Date(a.at) || b.id - a.id; }), no = voiceNo();
+    h += '<section class="bc-block ir-b"><div class="bc-h2"><h2>ভয়েস নোট থেকে</h2><span>' + bn(L.length) + 'টা বাকি · ' + bn(A.length - L.length) + 'টায় টিক</span>' + qh('vn', 'কীভাবে কাজ করে') + '</div>' +
+      qt('vn', 'Telegram-এ journal bot-কে ভয়েস নোটে বলুন, যেমন “এটা নিয়ে পরে একটা ভিডিও বানাব…”। AI কথাটা গুছিয়ে এখানে একটা সারি করে রাখে; সারিতে চাপ দিলে পুরোটা খোলে। ' +
+        'টিক শুধু আপনি দেন; টিক দেওয়াটা “টিক দেওয়া” পাতায় চলে যায়। AI কোনো আইডিয়া বানালে সারিতে লেখা থাকে, টিক পড়ে না, আর সেটা সে দ্বিতীয়বার বানায় না।');
+    if (!A.length) return h + '<div class="bc-clear"><b>এখনো কোনো ভয়েস আইডিয়া নেই</b><p>Telegram-এ journal bot-কে ভয়েস নোটে আইডিয়াটা বলুন।</p></div></section>';
+    return h + (L.length ? irList(L.map(function (i) { return voiceRow(i, no[i.id]); })) : '<div class="bc-clear"><b>সব আইডিয়ায় টিক দেওয়া হয়ে গেছে</b></div>') + '</section>';
+  }
+  function doneHtml() {   // everything he ticked, newest tick first; the tick comes off here too
+    var h = headHtml('আইডিয়া', '') + ideaTabs(), g = gate(['voice', 'series']); if (g) return h + g;
+    var R = [];
+    ((C.d.voice && C.d.voice.ideas) || []).forEach(function (i) { if (i.done) R.push([i.done_at || i.at, function (n) { return voiceRow(i, n, 1); }]); });
+    ((C.d.series && C.d.series.series) || []).forEach(function (x) { x.eps.forEach(function (e) { if (e.done) R.push([e.done_at, function (n) { return srRow(e, x.name, n); }]); }); });
+    R.sort(function (a, b) { return new Date(b[0] || 0) - new Date(a[0] || 0); });
+    h += '<section class="bc-block ir-b"><div class="bc-h2"><h2>টিক দেওয়া</h2><span>' + bn(R.length) + 'টা</span></div>';
+    return h + (R.length ? irList(R.map(function (r, k) { return r[1](R.length - k); })) : '<div class="bc-clear"><b>এখনো কিছুতে টিক দেননি</b><p>কোনো ভিডিও বানানো হলে তার সারির বাক্সে টিক দিন। সেটা এখানে চলে আসবে।</p></div>') + '</section>';
   }
   function ideasHtml() {
     if (C.itab === 'voice') return voiceHtml();
     if (C.itab === 'news') return newsHtml();
     if (C.itab === 'series') return seriesHtml();
+    if (C.itab === 'done') return doneHtml();
     var g = gate(['drafts', 'memos', 'board']); if (g) return headHtml('আইডিয়া', '') + ideaTabs() + g;
     var bank = C.d.drafts.ideas || [], memos = (C.d.memos && C.d.memos.ideas) || [], cols = (C.d.board && C.d.board.board && C.d.board.board.columns) || [];
     var onBoard = cols.reduce(function (a, c) { return a + (c.cards || []).length; }, 0), wait = waitingList();
@@ -63983,9 +64034,9 @@ button.bc-ck[disabled]{cursor:default;opacity:.5}
     else if (w === 'srpost') { var sp = String(id).split('|'); pnOpenPost({ draft: Number(sp[0]), platform: sp[1], at: sp[2], state: sp[3] }); }
     else if (w === 'srsel') { C.srSel = id; draw(); }
     else if (w === 'srtick') { var stE = null; ((C.d.series && C.d.series.series) || []).forEach(function (x) { x.eps.forEach(function (q) { if (String(q.idea) === String(id)) stE = q; }); });   // series-done-1
-      if (stE) act('srt' + id, 'erpBrandDeskSeriesAct', { act: stE.done ? 'untick' : 'tick', id: Number(id) }, function (r) { if (r && r.series) C.d.series = r; toast(stE.done ? 'টিক তুলে নেওয়া হলো। পর্বটা আবার বানানো যাবে।' : 'টিক দেওয়া হলো। এই পর্ব আর বানানো হবে না।'); }); }
+      if (stE) act('srt' + id, 'erpBrandDeskSeriesAct', { act: stE.done ? 'untick' : 'tick', id: Number(id) }, function (r) { if (r && r.series) C.d.series = r; toast(stE.done ? 'টিক তুলে নেওয়া হলো। পর্বটা আবার সিরিজের তালিকায়।' : 'টিক দেওয়া হলো। পর্বটা “টিক দেওয়া” পাতায় গেল।'); }); }
     else if (w === 'vtick') { var vI = (((C.d.voice && C.d.voice.ideas) || []).filter(function (q) { return String(q.id) === String(id); }))[0];   // voice-idea-1
-      if (vI) act('vt' + id, 'erpBrandDeskVoiceAct', { act: vI.done ? 'untick' : 'tick', id: Number(id) }, function (r) { if (r && r.ideas) C.d.voice = r; toast(vI.done ? 'টিক তুলে নেওয়া হলো। আইডিয়াটা আবার বানানো যাবে।' : 'টিক দেওয়া হলো। এই আইডিয়া আর বানানো হবে না।'); }); }
+      if (vI) act('vt' + id, 'erpBrandDeskVoiceAct', { act: vI.done ? 'untick' : 'tick', id: Number(id) }, function (r) { if (r && r.ideas) C.d.voice = r; toast(vI.done ? 'টিক তুলে নেওয়া হলো। আইডিয়াটা আবার ভয়েস নোটের তালিকায়।' : 'টিক দেওয়া হলো। আইডিয়াটা “টিক দেওয়া” পাতায় গেল।'); }); }
     else if (w === 'vvideo') { var vnets = draftPlats().filter(function (p) { return ['facebook', 'instagram', 'tiktok', 'youtube'].indexOf(p) >= 0; });
       if (!vnets.length) toast('ভিডিওর নেটওয়ার্ক (Facebook, Instagram, TikTok, YouTube) যুক্ত নেই।', true);
       else act('vv' + id, 'erpBrandDeskMakeDrafts', { idea_id: Number(id), platforms: vnets }, function (r) { C.d.drafts = r; poll('drafts'); setTimeout(function () { get('voice', true); }, 90000); toast('ভিডিওর লেখা আর স্ক্রিপ্ট লেখা হচ্ছে, ১-২ মিনিট। রাতের AI ভিডিও আপনার ভয়েস আইডিয়া সবার আগে নেয়।', false, 8000); }); }
@@ -64048,7 +64099,7 @@ button.bc-ck[disabled]{cursor:default;opacity:.5}
       act('rp' + id, 'erpBrandDeskDraftRepick', { id: Number(id), exclude: C.tried[id] }, function (r) { C.d.drafts = r; delete C.media[id]; C.picking = true; poll('drafts'); toast('AI আরেকটা ছবি খুঁজছে।'); }); }
     else if (w === 'mkeep') act('mkeep', 'erpBrandDeskMediaKeep', { days: Number(id) }, function (r) { if (C.d.mlib) C.d.mlib.keep_days = r.keep_days; toast(r.keep_days ? bn(r.keep_days) + ' দিন পর সরবে, কিছু মুছবে না।' : 'সরানো বন্ধ।'); });
     else if (w === 'hday') { C.hday = Number(id); draw(); }
-    else if (w === 'itab') { C.itab = id; if (id === 'series') get('series'); if (id === 'voice') get('voice', true); draw(); need(); }
+    else if (w === 'itab') { C.itab = id; if (id === 'series') get('series'); if (id === 'voice') get('voice', true); if (id === 'done') get('series'); draw(); need(); }
     else if (w === 'nrun') act('nrun', 'erpBrandDeskNewsRun', {}, function (r) { C.d.news = r; poll('news'); toast('খবর পড়া শুরু হলো। ৫-১০ মিনিটে পোস্ট আসবে।'); });
     else if (w === 'nmake') act('nm' + id, 'erpBrandDeskNewsMake', { id: Number(id) }, function (r) { C.d.news = r; poll('news'); toast('পোস্ট লেখা হচ্ছে, কয়েক মিনিট।'); });
     else if (w === 'ndraft') { C.ptab = 'wait'; goSec('posts', false, true); need(); setTimeout(function () { var e = el('bc_tk_' + id); if (e) e.scrollIntoView({ block: 'start', behavior: 'smooth' }); }, 120); }
@@ -68559,7 +68610,7 @@ colours, amber, red and lime stay; the phone-post previews keep each network's o
 :root[data-theme="dark"] #bc_root .sr-nxc{background:#191A1D}
 :root[data-theme="dark"] #bc_root button.bc-ck::before{background:#191A1D}
 :root[data-theme="dark"] #bc_root button.bc-ck.on::after{border:solid #191A1D}
-:root[data-theme="dark"] #bc_root .sr-dn{color:#94E5B4}
+:root[data-theme="dark"] #bc_root .ir-s.ai{color:#94E5B4}
 :root[data-theme="dark"] #bc_root .sr-ep.dn .sr-n{color:#94E5B6}
 :root[data-theme="dark"] #bc_root .sr-new{background:#4A3E1C;color:#EECB8B}
 :root[data-theme="dark"] #bc_root .sr-more .bc-btn{background:#191A1D}
